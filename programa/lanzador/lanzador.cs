@@ -9,7 +9,7 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Pasa partidas de GTA VI entre el PC y la PS5. Based on Save Garage by NotHGM.")]
 [assembly: AssemblyCompany("JeisonCadenaC")]
 [assembly: AssemblyCopyright("Copyright (C) 2026 JeisonCadenaC. GPL v3")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
 static class Lanzador {
     [STAThread]
     static void Main() {

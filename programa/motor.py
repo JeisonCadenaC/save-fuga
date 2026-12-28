@@ -571,8 +571,8 @@ class Motor:
             sin_saber = self._juegos_cerrados(lados)
             o = self._origen(origen['lado'], origen['slot'])
             todos = self._destinos(destino['lado'], destino['slot'], auto)
-        for s, _ in todos:
-            if self.protegida(destino['lado'], s):
+        for s, p in todos:
+            if p and self.protegida(destino['lado'], s):      # si ya no está, el candado no impide recuperarla
                 raise Fallo('%s está protegida. Quítale el candado si de verdad quieres reemplazarla.' % nombre_ranura(s))
         quedan = [(s, p) for s, p in todos if not p or p.huella != o.huella]
         if not quedan:

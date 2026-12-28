@@ -1,5 +1,5 @@
 # prueba.py <carpeta temporal> <copias de una PS5>
-import hashlib, sys, time
+import hashlib, shutil, sys, time
 from simulada import P, V, X, montar, motor
 from motor import Fallo
 m, ps5, tmp = montar(sys.argv[1], sys.argv[2], vigilar=False)
@@ -98,4 +98,10 @@ def rafaga(n):
     except Exception as e: fallos.append(repr(e))
 h = [threading.Thread(target=rafaga, args=(n,)) for n in range(4)]; [x.start() for x in h]; [x.join() for x in h]
 assert not fallos and 'No se pudo' not in (tmp/'datos/registro.txt').read_text('utf-8'), fallos; ok('leer los dos lados a la vez no falla')
+
+# --- una protegida que se borró se puede recuperar
+r = m.plan({'lado': 'pc', 'slot': 'SARC0002'}, {'lado': 'pc', 'slot': 'SARC0012'}, False); m.ejecutar(r['id']); m.proteger('pc', 'SARC0012', True)
+r = m.plan({'lado': 'ps5', 'slot': 'SARC0000'}, {'lado': 'pc', 'slot': 'SARC0013'}, False); m.ejecutar(r['id']); falla('protegida', m.plan, {'lado': 'pc', 'slot': 'SARC0013'}, {'lado': 'pc', 'slot': 'SARC0012'}, False)
+shutil.rmtree(motor.Path(m._lugar()['ruta'])/P.container_folder('SARC0012')); r = m.plan({'lado': 'pc', 'slot': 'SARC0002'}, {'lado': 'pc', 'slot': 'SARC0012'}, False); m.ejecutar(r['id'])
+assert m.leer_pc('SARC0012').huella == m.leer_pc('SARC0002').huella and m.protegida('pc', 'SARC0012'); ok('una ranura protegida que se borró se puede recuperar, y sigue protegida')
 print('TODO BIEN')

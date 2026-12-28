@@ -155,7 +155,7 @@ footer button{color:var(--tinta)} footer button:hover{color:var(--brasa)}
     <div class="caja"><h2>Aviso</h2><p>Save Fuga no tiene relación con Rockstar Games, Take-Two, Sony ni Microsoft. No incluye el juego, ni partes de él, ni ningún jailbreak. Úsalo con tus propias partidas del modo historia. Lo usas bajo tu responsabilidad: guarda copias de lo que no quieras perder.</p></div>
   </div></section>
 </main>
-<footer><span>Hecho por <button data-en="autor" title="github.com/JeisonCadenaC"><b>JeisonCadenaC</b></button></span><button data-en="proyecto" title="github.com/JeisonCadenaC/save-fuga">Ver en GitHub</button></footer>
+<footer><span class="num">Save Fuga <span id="pie-version"></span></span><span>Hecho por <button data-en="autor" title="github.com/JeisonCadenaC"><b>JeisonCadenaC</b></button></span><button data-en="proyecto" title="github.com/JeisonCadenaC/save-fuga">Ver en GitHub</button></footer>
 
 <dialog id="d-plan" aria-labelledby="t-plan"><h2 id="t-plan"></h2><div id="plan"></div><div class="pie"><button class="bt" id="no">Cancelar</button><button class="bt fuerte" id="si"></button></div></dialog>
 <dialog id="d-tarea" aria-labelledby="t-tarea"><h2 id="t-tarea"></h2><ul id="pasos" aria-live="polite"></ul><div id="fin"></div><div class="pie"><button class="bt fuerte" id="listo">Listo</button></div></dialog>
@@ -325,7 +325,7 @@ function ajustes(){
   $('#aj-pc').textContent=E.pc.ruta||'No he encontrado ninguna carpeta de Vodka.';
   $('#aj-claves').textContent=E.ajustes.claves?'Ya están puestas: no tienes que hacer nada. GTA VI cifra sus partidas y sin esto no se pueden leer.':'Faltan. Descárgalas desde Partidas, o carga aquí el keys.json de Save Garage.';
   $('#bt-claves').textContent=E.ajustes.claves?'Usar otro archivo…':'Cargar archivo…';
-  $('#auto-mod').checked=E.ajustes.auto_modulo; $('#version').textContent=E.version;
+  $('#auto-mod').checked=E.ajustes.auto_modulo; $('#version').textContent=$('#pie-version').textContent=E.version;
 }
 $('#auto-mod').onchange=e=>hacer('ajustes',{auto_modulo:e.target.checked});
 $('#f-ip').onsubmit=e=>{e.preventDefault();hacer('consola',{ip:$('#ip').value}).then(()=>ir('pasar'))};
