@@ -9,7 +9,7 @@ import motor
 from motor import Fallo
 
 DATOS = motor.AQUI.parent / 'datos'
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 ENLACES = {'autor': 'https://github.com/JeisonCadenaC', 'proyecto': 'https://github.com/JeisonCadenaC/save-fuga',
            'savegarage': 'https://github.com/NotHGM/save-garage', 'modulo': 'https://github.com/chewlord76/save-garage-jb-ps5',
            'claves': 'https://github.com/alfizari/GTA-6-Save-decrypt'}
