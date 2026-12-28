@@ -68,7 +68,7 @@ def montar(tmp, copias, **k):
     prov, = V.providers(real)
     shutil.copytree(prov, tmp / 'vodka' / prov.relative_to(real))
     (tmp / 'datos').mkdir()
-    (tmp / 'datos/config.json').write_text(json.dumps({'pc_otras': [str(tmp / 'vodka')], 'protegidas': ['pc:SARC0001', 'pc:SARC0003'], 'parejas': {'SARC0002': 'SARC0003'}}))
+    (tmp / 'datos/config.json').write_text(json.dumps({'pc_otras': [str(tmp / 'vodka')], 'protegidas': ['pc:SARC0001', 'pc:SARC0003'], 'parejas': {'SARC0002': 'SARC0003'}, 'idioma': 'es'}))
     ps5 = PS5(copias)
     ps5.conectar()
     return motor.Motor(tmp / 'datos', **k), ps5, tmp

@@ -2,13 +2,15 @@
 # GPL v3 con los términos adicionales de NOTICE. Sin garantía.
 # Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 """Lleva partidas de GTA VI entre un PC (Vodka) y una PS5 con jailbreak."""
-import concurrent.futures, ctypes, ftplib, hashlib, json, os, shutil, socket, struct, subprocess, sys, threading, time, urllib.request, uuid, zipfile
+import concurrent.futures, ftplib, hashlib, json, os, re, shutil, socket, struct, subprocess, sys, threading, time, urllib.request, uuid, zipfile
 from collections import namedtuple
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI / 'motor_sg'))
 import jbps5 as J, platforms as P, vodka as V, xboxsave as X
+import textos
+from textos import T
 
 # Save Garage solo conoce vodka.exe; Vodka Continued y su motor nativo se llaman de otra forma.
 V.RUNTIME_EXES = ('vodka.exe', 'larp.exe', 'vodka-continued.exe', 'vodka-native.exe', 'hustler.exe', 'game_scarlett_master.exe')
@@ -27,7 +29,6 @@ PIEZAS = {
 MAX_PIEZA = 4 * 2**20
 AUTO = X.AUTOSAVE_SLOT
 RANURAS = ['SARC%04d' % n for n in range(15)]
-PREFIJOS = ('(Autoguardado) ', '(Autosave) ')
 MARGEN = 5.0            # puntos que un autoguardado puede ir por detrás sin parecer de otra persona
 COPIAS_PS5 = 30         # las de la PS5 pesan de 16 a 40 MB cada una
 
@@ -39,29 +40,32 @@ class Fallo(Exception):
 
 
 def fecha(t):
-    return time.strftime('%d/%m/%Y %H:%M', time.localtime(t))
+    return time.strftime('%d/%m/%Y %H:%M' if textos.idioma == 'es' else '%d %b %Y %H:%M', time.localtime(t))
 
 
 def nombre_ranura(slot):
-    return 'Autoguardado' if slot == AUTO else 'Ranura %d' % int(slot[4:])
+    return T('Autoguardado') if slot == AUTO else T('Ranura %d') % int(slot[4:])
 
 
-def _titulo(t):
-    for p in PREFIJOS:
-        if t.startswith(p):
-            return t[len(p):]
-    return t
+def _prefijo(h):
+    """El «(Autoguardado) » que el juego pone delante del título, en el idioma que esté."""
+    m = re.match(r'\((?:Autoguardado|Autosave)\) ' if not h.autosave else r'\([^()]{4,40}\) ', h.title)
+    return m.group() if m else ''
+
+
+def _titulo(h):
+    return h.title[len(_prefijo(h)):]
 
 
 def _partida(lado, slot, datos, crudo, extra=None):
     h = X.parse_header(crudo)
-    return Partida(lado, slot, _titulo(h.title), h.time, h.percent, bytes(datos), hashlib.sha256(bytes(datos)).hexdigest(), bytes(crudo), extra)
+    return Partida(lado, slot, _titulo(h), h.time, h.percent, bytes(datos), hashlib.sha256(bytes(datos)).hexdigest(), bytes(crudo), extra)
 
 
 def contenedor(origen, slot, version, claves):
     """Los datos de origen para la ranura slot, con su mismo título, porcentaje y misión."""
     cab = bytearray(P.retarget(origen.crudo, slot))
-    titulo = ((PREFIJOS[0] if slot == AUTO else '') + origen.titulo).encode('utf-16-le')[:254]
+    titulo = ((_prefijo(X.parse_header(origen.crudo)) or T('(Autoguardado) ') if slot == AUTO else '') + origen.titulo).encode('utf-16-le')[:254]
     cab[X.OFF_TITLE:X.OFF_SLOT] = titulo.ljust(X.OFF_SLOT - X.OFF_TITLE, b'\0')
     struct.pack_into('<I', cab, X.OFF_CHECKSUM, X.header_checksum(bytes(cab)))
     return X.encode(origen.datos, bytes(cab), claves, version)
@@ -134,7 +138,7 @@ class Motor:
         self.datos = Path(datos)
         self.datos.mkdir(parents=True, exist_ok=True)
         self.c = {'ps5_ip': '', 'ps5_id': '', 'ps5_nombre': '', 'ps5_usuario': '', 'pc_carpeta': '', 'pc_otras': [], 'auto_modulo': True,
-                  'protegidas': [], 'parejas': {}}
+                  'protegidas': [], 'parejas': {}, 'idioma': ''}
         try:
             self.c.update(json.loads((self.datos / 'config.json').read_text('utf-8')))
         except FileNotFoundError:
@@ -147,6 +151,7 @@ class Motor:
         except (OSError, ValueError):
             self.jugadas = {}
         self.pluma = threading.Lock()           # los dos vigilantes escriben en datos
+        textos.usar(self.c['idioma'])
         self.turno = threading.RLock()          # una sola conversación con la PS5 a la vez
         self.tarea = {'n': 0, 'activa': False, 'titulo': '', 'pasos': [], 'ok': None, 'texto': ''}
         self.ps5 = {'fase': 'buscando', 'nombre': self.c['ps5_nombre'], 'ip': self.c['ps5_ip'], 'version': '', 'jailbreak': None,
@@ -180,7 +185,7 @@ class Motor:
             try:
                 self._escribir('jugadas.json', dict(list(self.jugadas.copy().items())[-600:]))
             except OSError as e:                # solo es un recuerdo: no impide leer la partida
-                self.anotar('No se pudo guardar jugadas.json: %s' % e)
+                self.anotar(T('No se pudo guardar jugadas.json: %s') % e)
         return p
 
     def hora(self, p):
@@ -210,7 +215,7 @@ class Motor:
         try:
             self.claves = X.parse_keys(Path(ruta).read_bytes())
         except (OSError, X.XboxSaveError):
-            raise Fallo('Ese archivo no tiene las claves de guardado de GTA VI.') from None
+            raise Fallo(T('Ese archivo no tiene las claves de guardado de GTA VI.')) from None
         (self.datos / 'claves.json').write_text(X.keys_json(self.claves), 'utf-8')
         self._cache.clear()
 
@@ -230,15 +235,15 @@ class Motor:
 
     def descargar(self, paso=lambda t: None):
         for k in self.faltan():
-            z = PIEZAS[k]
-            paso('Descargando: %s (%s)' % (z['nombre'], z['de']))
+            z = dict(PIEZAS[k], nombre=T(PIEZAS[k]['nombre']))
+            paso(T('Descargando: %s (%s)') % (z['nombre'], z['de']))
             try:
                 b = bajar(z['url'])
             except OSError as e:
-                self.anotar('Descarga de %s: %s' % (k, e))
-                raise Fallo('No he podido descargar: %s.\nComprueba tu conexión y vuelve a intentarlo.' % z['nombre']) from None
+                self.anotar(T('Descarga de %s: %s') % (k, e))
+                raise Fallo(T('No he podido descargar: %s.\nComprueba tu conexión y vuelve a intentarlo.') % z['nombre']) from None
             if hashlib.sha256(b).hexdigest() != z['sha256']:
-                raise Fallo('%s: lo descargado no es lo que esperaba, así que no lo uso.\nBusca una versión nueva de Save Fuga.' % z['nombre'])
+                raise Fallo(T('%s: lo descargado no es lo que esperaba, así que no lo uso.\nBusca una versión nueva de Save Fuga.') % z['nombre'])
             if k == 'claves':       # se leen cuatro valores del texto; el archivo no se ejecuta ni se guarda
                 self.claves = X.parse_keys(b)
                 (self.datos / 'claves.json').write_text(X.keys_json(self.claves), 'utf-8')
@@ -248,9 +253,9 @@ class Motor:
                 t = self.modulo.with_suffix('.tmp')
                 t.write_bytes(b)
                 os.replace(t, self.modulo)
-        paso('Comprobado')
+        paso(T('Comprobado'))
         self._ultimo_intento = self._ultimo_elf = 0
-        return 'Ya está todo. No hace falta volver a descargarlo.'
+        return T('Ya está todo. No hace falta volver a descargarlo.')
 
     def protegida(self, lado, slot):
         return '%s:%s' % (lado, slot) in self.c['protegidas']
@@ -285,7 +290,7 @@ class Motor:
         """Una carpeta elegida a mano: la de datos, una superior o la de partidas."""
         raiz = V.data_root(ruta)
         if not raiz or not V.providers(raiz):
-            raise Fallo('En esa carpeta no hay partidas de Vodka.\nElige la carpeta «data» de Vodka o una que la contenga.')
+            raise Fallo(T('En esa carpeta no hay partidas de Vodka.\nElige la carpeta «data» de Vodka o una que la contenga.'))
         if str(raiz) not in self.c['pc_otras']:
             self.c['pc_otras'].append(str(raiz))
         self.c['pc_carpeta'] = next(l['ruta'] for l in self.lugares() if Path(l['raiz']) == Path(raiz))
@@ -294,7 +299,7 @@ class Motor:
     def leer_pc(self, slot, lugar=None):
         lugar = lugar or self._lugar()
         if not lugar:
-            raise Fallo('No encuentro las partidas de Vodka en este PC.')
+            raise Fallo(T('No encuentro las partidas de Vodka en este PC.'))
         carpeta = Path(lugar['ruta']) / P.container_folder(slot)
         v = V.current(carpeta) if carpeta.is_dir() else None
         if v is None:
@@ -308,7 +313,7 @@ class Motor:
 
     def _con_claves(self):
         if not self.claves:
-            raise Fallo('Faltan las claves de guardado. Descárgalas desde Partidas.')
+            raise Fallo(T('Faltan las claves de guardado. Descárgalas desde Partidas.'))
         return self.claves
 
     def mirar_pc(self):
@@ -329,7 +334,7 @@ class Motor:
             except (X.XboxSaveError, OSError) as e:
                 malas.append('%s (%s)' % (nombre_ranura(slot), getattr(e, 'code', type(e).__name__)))
         self.partidas['pc'] = lista
-        self.pc.update(fase='lista', error='No se puede leer: ' + ', '.join(malas) if malas else '')
+        self.pc.update(fase='lista', error=T('No se puede leer: ') + ', '.join(malas) if malas else '')
 
     # ---------------------------------------------------------------- PS5
     def buscar_a_fondo(self):
@@ -343,10 +348,10 @@ class Motor:
     def usar_consola(self, ip):
         ip = ip.strip()
         if not J.valid_host(ip):
-            raise Fallo('Esa dirección no es válida.')
+            raise Fallo(T('Esa dirección no es válida.'))
         c = descubrir([ip]).get(ip) or {'ip': ip, 'id': '', 'nombre': 'PS5'}
         if c.get('tipo') == 'PS4':
-            raise Fallo('Esa consola es una PS4.')
+            raise Fallo(T('Esa consola es una PS4.'))
         self.c.update(ps5_ip=ip, ps5_id=c['id'], ps5_nombre=c['nombre'], ps5_usuario='')
         self.guardar()
         self.partidas['ps5'] = []
@@ -415,17 +420,17 @@ class Motor:
     def inyectar(self):
         """Carga el módulo que lee y escribe partidas. Hay que hacerlo una vez por jailbreak."""
         if not self._modulo_bueno():        # se comprueba cada vez: va a correr en la consola con control total
-            self.ps5.update(fase='error', error='Falta descargar el módulo de la PS5.')
+            self.ps5.update(fase='error', error=T('Falta descargar el módulo de la PS5.'))
             return
         with self.turno:
             self._ultimo_intento = time.time()
             self.ps5.update(fase='inyectando', error='')
-            self.anotar('Cargando el módulo en la PS5')
+            self.anotar(T('Cargando el módulo en la PS5'))
             try:
                 J.auto_deploy(self.c['ps5_ip'], self.modulo)
             except J.JbPs5Error as e:
                 self.ps5.update(fase='error', error=explicar(e))
-                self.anotar('No se pudo cargar el módulo: %s' % e)
+                self.anotar(T('No se pudo cargar el módulo: %s') % e)
                 return
             self.ps5.update(modulo=True, jailbreak=True, fase='leyendo')
 
@@ -462,7 +467,7 @@ class Motor:
             paquete = J.pull_bundle(self.c['ps5_ip'], MODULO, info['path'])
             r = J.extract_save_from_bundle(paquete, info['saveName'], self._con_claves())
             if not r['tagOk']:
-                raise Fallo('Una partida de la PS5 parece dañada: %s' % nombre_ranura(slot))
+                raise Fallo(T('Una partida de la PS5 parece dañada: %s') % nombre_ranura(slot))
             p = self._cache[k] = self._apuntar_hora(_partida('ps5', slot, r['jsav'], r['rawSave'],
                                                          {'info': info, 'paquete': paquete, 'inner': r['inner'], 'ruta': info['path']}))
         return p
@@ -475,9 +480,9 @@ class Motor:
             try:
                 lista.append(self.leer_ps5(slot, info))
             except (J.JbPs5Error, X.XboxSaveError, Fallo) as e:
-                malas.append('%s (%s)' % (nombre_ranura(slot), getattr(e, 'code', 'dañada')))
+                malas.append('%s (%s)' % (nombre_ranura(slot), getattr(e, 'code', T('dañada'))))
         self.partidas['ps5'] = lista
-        self.ps5['error'] = 'No se puede leer: ' + ', '.join(malas) if malas else ''
+        self.ps5['error'] = T('No se puede leer: ') + ', '.join(malas) if malas else ''
         vivas = {id(p) for l in self.partidas.values() for p in l}
         for k in [k for k, v in self._cache.copy().items() if k[0] == 'ps5' and id(v) not in vivas]:
             self._cache.pop(k, None)
@@ -518,11 +523,11 @@ class Motor:
                  'va_con': {l: {p.slot: getattr(self._destino(o, p), 'slot', None) for p in self.partidas[l]} for l, o in (('pc', 'ps5'), ('ps5', 'pc'))}}
         if pc and ps5:
             if pc.huella == ps5.huella:
-                fuera.update(sentido='igual', texto='Los dos tienen la misma partida')
+                fuera.update(sentido='igual', texto=T('Los dos tienen la misma partida'))
             elif self.hora(pc) > self.hora(ps5):
-                fuera.update(sentido='pc_ps5', texto='El PC tiene la más reciente')
+                fuera.update(sentido='pc_ps5', texto=T('El PC tiene la más reciente'))
             else:
-                fuera.update(sentido='ps5_pc', texto='La PS5 tiene la más reciente')
+                fuera.update(sentido='ps5_pc', texto=T('La PS5 tiene la más reciente'))
         return fuera
 
     # ---------------------------------------------------------------- transferir
@@ -537,31 +542,31 @@ class Motor:
         else:
             p = self._archivos.get(cual)
         if not p:
-            raise Fallo('Esa partida ya no está. Actualiza y vuelve a elegir.')
+            raise Fallo(T('Esa partida ya no está. Actualiza y vuelve a elegir.'))
         return p
 
     def _destinos(self, lado, slot, auto):
         if slot != AUTO and slot not in RANURAS:
-            raise Fallo('Elige una ranura de destino.')
+            raise Fallo(T('Elige una ranura de destino.'))
         slots = [slot] + ([AUTO] if auto and slot != AUTO else [])
         if lado == 'pc':
             return [(s, self.leer_pc(s)) for s in slots]
         lista = self._historia()
         if slot not in lista:
-            raise Fallo('En la PS5 no existe la %s. Guarda una vez en ella desde el juego y vuelve.' % nombre_ranura(slot).lower())
+            raise Fallo(T('En la PS5 no existe la %s. Guarda una vez en ella desde el juego y vuelve.') % nombre_ranura(slot).lower())
         return [(s, self.leer_ps5(s, lista[s])) for s in slots if s in lista]
 
     def _juegos_cerrados(self, lados):
         """Falla si el juego está abierto donde se va a leer o escribir. Devuelve si hubo algo que no se pudo saber."""
         if 'pc' in lados and V.running() is not False:
-            raise Fallo('GTA VI está abierto en el PC. Ciérralo y vuelve a intentarlo.')
+            raise Fallo(T('GTA VI está abierto en el PC. Ciérralo y vuelve a intentarlo.'))
         if 'ps5' not in lados:
             return False
         if not self.ps5['modulo']:
-            raise Fallo('La PS5 todavía no está lista.')
+            raise Fallo(T('La PS5 todavía no está lista.'))
         abierto = self.juego_ps5()
         if abierto:
-            raise Fallo('GTA VI está abierto en la PS5. Ciérralo del todo (botón Opciones → Cerrar juego).')
+            raise Fallo(T('GTA VI está abierto en la PS5. Ciérralo del todo (botón Opciones → Cerrar juego).'))
         return abierto is None
 
     def plan(self, origen, destino, auto):
@@ -573,20 +578,20 @@ class Motor:
             todos = self._destinos(destino['lado'], destino['slot'], auto)
         for s, p in todos:
             if p and self.protegida(destino['lado'], s):      # si ya no está, el candado no impide recuperarla
-                raise Fallo('%s está protegida. Quítale el candado si de verdad quieres reemplazarla.' % nombre_ranura(s))
+                raise Fallo(T('%s está protegida. Quítale el candado si de verdad quieres reemplazarla.') % nombre_ranura(s))
         quedan = [(s, p) for s, p in todos if not p or p.huella != o.huella]
         if not quedan:
-            return {'igual': True, 'texto': 'No hace falta: el destino ya tiene esa misma partida.'}
+            return {'igual': True, 'texto': T('No hace falta: el destino ya tiene esa misma partida.')}
         ojo = []
         viejas = [p for _, p in quedan if p]
         if any(self.hora(p) > self.hora(o) for p in viejas):
-            ojo.append('Vas a reemplazar una partida más nueva que la que copias.')
+            ojo.append(T('Vas a reemplazar una partida más nueva que la que copias.'))
         if any(p.porcentaje > o.porcentaje + 0.05 for p in viejas):
-            ojo.append('Vas a reemplazar una partida con más progreso.')
+            ojo.append(T('Vas a reemplazar una partida con más progreso.'))
         if any(self._ajena(destino['lado'], p) for p in viejas):
-            ojo.append('El autoguardado que vas a reemplazar parece de otra partida.')
+            ojo.append(T('El autoguardado que vas a reemplazar parece de otra partida.'))
         if sin_saber:
-            ojo.append('No puedo ver si GTA VI está abierto en la PS5. Ciérralo antes de seguir.')
+            ojo.append(T('No puedo ver si GTA VI está abierto en la PS5. Ciérralo antes de seguir.'))
         pid = uuid.uuid4().hex
         self._planes = {pid: {'origen': origen, 'destino': destino, 'huella': o.huella, 'quedan': [(s, p.huella if p else None) for s, p in quedan]}}
         return {'igual': False, 'id': pid, 'origen': self.ficha(o), 'lado': destino['lado'], 'ojo': ojo,
@@ -595,15 +600,15 @@ class Motor:
     def ejecutar(self, pid, paso=lambda t: None):
         plan = self._planes.pop(pid, None)
         if not plan:
-            raise Fallo('Esa operación ha caducado. Vuelve a empezar.')
+            raise Fallo(T('Esa operación ha caducado. Vuelve a empezar.'))
         lado, slots = plan['destino']['lado'], [s for s, _ in plan['quedan']]
         with self.turno:
-            paso('Comprobando que nada ha cambiado')
+            paso(T('Comprobando que nada ha cambiado'))
             self._juegos_cerrados({plan['origen']['lado'], lado} & {'pc', 'ps5'})
             o = self._origen(plan['origen']['lado'], plan['origen']['slot'])
             ahora = {s: p for s, p in self._destinos(lado, plan['destino']['slot'], AUTO in slots)}
             if o.huella != plan['huella'] or any((ahora[s].huella if ahora[s] else None) != h for s, h in plan['quedan']):
-                raise Fallo('Alguna partida ha cambiado mientras decidías. No he tocado nada: vuelve a empezar.')
+                raise Fallo(T('Alguna partida ha cambiado mientras decidías. No he tocado nada: vuelve a empezar.'))
             try:
                 (self._a_pc if lado == 'pc' else self._a_ps5)(o, [(s, ahora[s]) for s in slots], paso)
             finally:
@@ -613,57 +618,57 @@ class Motor:
                 if len(par) == 2 and AUTO not in par.values():
                     self.c['parejas'] = {a: b for a, b in self.c['parejas'].items() if b != par['ps5']} | {par['pc']: par['ps5']}
                     self.guardar()
-            paso('Actualizando la lista')
+            paso(T('Actualizando la lista'))
             self.mirar_pc()
             if lado == 'ps5':
                 self._leer_todas()
         t = '%s · %.1f %%' % (o.titulo, o.porcentaje)
         if lado == 'pc':
-            return '%s\n\nYa está en el PC y comprobada. Puedes abrir Vodka.' % t
-        fin = 'Pulsa «Continuar» en la PS5.' if AUTO in slots or len(ahora) > 1 else 'En la PS5 usa «Cargar partida».'
-        return '%s\n\nYa está en la PS5 y comprobada. %s\n\nEn la lista del juego puede salir con el nombre y la hora viejos hasta que vuelva a guardar.' % (t, fin)
+            return T('%s\n\nYa está en el PC y comprobada. Puedes abrir Vodka.') % t
+        fin = T('Pulsa «Continuar» en la PS5.') if AUTO in slots or len(ahora) > 1 else T('En la PS5 usa «Cargar partida».')
+        return T('%s\n\nYa está en la PS5 y comprobada. %s\n\nEn la lista del juego puede salir con el nombre y la hora viejos hasta que vuelva a guardar.') % (t, fin)
 
     def _a_pc(self, o, destinos, paso):
         lugar = self._lugar()
         raiz, rel = Path(lugar['raiz']), V.provider_rel(Path(lugar['raiz']), Path(lugar['ruta']))
         listos = [(s, P.newest(contenedor(o, s, X.XBOX, self.claves), o.datos, self.claves)) for s, _ in destinos]
         for slot, asav in listos:
-            paso('Guardando copia y escribiendo: %s' % nombre_ranura(slot))
+            paso(T('Guardando copia y escribiendo: %s') % nombre_ranura(slot))
             V.write_slot(raiz, rel, slot, asav, self.datos / 'copias/pc')
             if self.leer_pc(slot).huella != o.huella:
-                raise Fallo('%s del PC no quedó como debía. Restaura la copia desde Copias.' % nombre_ranura(slot))
+                raise Fallo(T('%s del PC no quedó como debía. Restaura la copia desde Copias.') % nombre_ranura(slot))
 
     def _a_ps5(self, o, destinos, paso):
         ip, listos = self.c['ps5_ip'], []
-        paso('Preparando la partida para la PS5')
+        paso(T('Preparando la partida para la PS5'))
         for slot, d in destinos:
             viejo, inner, nombre = d.extra['paquete'], d.extra['inner'], d.extra['info']['saveName']
             nuevo, meta = J.build_push_zip(viejo, contenedor(o, slot, X.PS5, self.claves), inner, o.datos, self.claves, raw_old_save=d.crudo)
             a, b = dict(J._bundle_entries(viejo)), dict(J._bundle_entries(nuevo))
             if meta['accountChanged'] or [n for n in set(a) | set(b) if a.get(n) != b.get(n)] != [inner]:
-                raise Fallo('El paquete cambiaría algo más que la partida. No he escrito nada.')
+                raise Fallo(T('El paquete cambiaría algo más que la partida. No he escrito nada.'))
             if bytes(J.extract_save_from_bundle(nuevo, nombre, self.claves)['jsav']) != o.datos:
-                raise Fallo('El paquete no contiene la partida correcta. No he escrito nada.')
+                raise Fallo(T('El paquete no contiene la partida correcta. No he escrito nada.'))
             listos.append((slot, d, nuevo))
         mias = {s for s, _ in destinos}
         otras = lambda: {s: (i['size'], i['mtime']) for s, i in self._historia().items() if s not in mias}
         antes = otras()
         for slot, d, nuevo in listos:
             info, que = d.extra['info'], nombre_ranura(slot)
-            paso('Guardando copia de la PS5: %s' % que)
+            paso(T('Guardando copia de la PS5: %s') % que)
             J.save_immutable_backup(self.datos / 'copias/ps5', 'ps5', info['uid'], info['titleId'], info['saveName'],
                                     J.download_raw(ip, MODULO, info['path']), d.extra['paquete'])
             self._podar()
             if self.juego_ps5():
-                raise Fallo('Se ha abierto GTA VI en la PS5. He parado antes de escribir: %s.' % que)
-            paso('Escribiendo en la PS5: %s. No la apagues ni abras el juego' % que)
+                raise Fallo(T('Se ha abierto GTA VI en la PS5. He parado antes de escribir: %s.') % que)
+            paso(T('Escribiendo en la PS5: %s. No la apagues ni abras el juego') % que)
             J.push_bundle(ip, MODULO, info['path'], nuevo, confirm_overwrite=True)
             self._vuelta_ps5 += 1
-            paso('Releyendo de la PS5 para comprobar: %s' % que)
+            paso(T('Releyendo de la PS5 para comprobar: %s') % que)
             if self.leer_ps5(slot, info).huella != o.huella:
-                raise Fallo('%s de la PS5 no quedó como debía. Restaura la copia desde Copias.' % que)
+                raise Fallo(T('%s de la PS5 no quedó como debía. Restaura la copia desde Copias.') % que)
         if otras() != antes:
-            raise Fallo('La partida llegó bien, pero otra ranura de la PS5 cambió mientras tanto. ¿Tenías el juego abierto?')
+            raise Fallo(T('La partida llegó bien, pero otra ranura de la PS5 cambió mientras tanto. ¿Tenías el juego abierto?'))
 
     # ---------------------------------------------------------------- copias
     def _podar(self):
@@ -692,7 +697,7 @@ class Motor:
                 h = X.parse_header(crudo)
             except X.XboxSaveError:
                 continue
-            lista.append({'id': ruta.relative_to(raiz).as_posix(), 'lado': lado, 'slot': slot, 'ranura': nombre_ranura(slot), 'titulo': _titulo(h.title),
+            lista.append({'id': ruta.relative_to(raiz).as_posix(), 'lado': lado, 'slot': slot, 'ranura': nombre_ranura(slot), 'titulo': _titulo(h),
                           'porcentaje': round(h.percent, 1), 'fecha': fecha(h.time), 'hecha': fecha(hecha), 'orden': hecha})
         return sorted(lista, key=lambda c: -c['orden'])
 
@@ -709,7 +714,7 @@ class Motor:
         raiz = (self.datos / 'copias').resolve()
         ruta = (raiz / cid).resolve()
         if raiz not in ruta.parents or not ruta.exists():
-            raise Fallo('Esa copia ya no está.')
+            raise Fallo(T('Esa copia ya no está.'))
         if ruta.suffix == '.zip':
             crudo, slot = self._crudo_zip(ruta)
         else:
@@ -724,7 +729,7 @@ class Motor:
             crudo = self._crudo_zip(ruta)[0] if zipfile.is_zipfile(ruta) else ruta.read_bytes()
             p = _partida('archivo', X.parse_header(crudo).slot, X.decode(crudo, self._con_claves())[0], crudo, {'ruta': str(ruta)})
         except (OSError, KeyError, ValueError, StopIteration, X.XboxSaveError):
-            raise Fallo('Ese archivo no es una partida de GTA VI que pueda leer.') from None
+            raise Fallo(T('Ese archivo no es una partida de GTA VI que pueda leer.')) from None
         aid = uuid.uuid4().hex[:12]
         self._archivos[aid] = p
         return dict(self.ficha(p), slot=aid, archivo=ruta.name)
@@ -749,23 +754,23 @@ class Motor:
     def enviar_elf(self, eid, paso=lambda t: None):
         ruta = self._elfs.get(eid)
         if not ruta or not ruta.is_file():
-            raise Fallo('Ese archivo ya no está.')
+            raise Fallo(T('Ese archivo ya no está.'))
         datos = ruta.read_bytes()
         if datos[:4] != b'\x7fELF':
-            raise Fallo('Ese archivo no es un .elf válido.')
+            raise Fallo(T('Ese archivo no es un .elf válido.'))
         with self.turno:
-            paso('Enviando %s' % ruta.name)
+            paso(T('Enviando %s') % ruta.name)
             try:
                 s = socket.create_connection((self.c['ps5_ip'], ELFLDR), 5)
             except OSError:
-                raise Fallo('El cargador de la PS5 no responde. ¿Está hecho el jailbreak?') from None
+                raise Fallo(T('El cargador de la PS5 no responde. ¿Está hecho el jailbreak?')) from None
             salida, fin = b'', time.time() + 15
             with s:
                 s.settimeout(3)
                 try:
                     s.sendall(datos)
                     s.shutdown(socket.SHUT_WR)
-                    paso('Esperando respuesta de la PS5')
+                    paso(T('Esperando respuesta de la PS5'))
                     while time.time() < fin and len(salida) < 65536:
                         b = s.recv(4096)
                         if not b:
@@ -774,15 +779,15 @@ class Motor:
                 except socket.timeout:
                     pass
                 except OSError as e:
-                    raise Fallo('La PS5 cortó el envío: %s' % e) from None
+                    raise Fallo(T('La PS5 cortó el envío: %s') % e) from None
         lineas = [l for l in salida.decode('utf-8', 'replace').splitlines() if l.strip()]
-        self.anotar('Enviado %s (%s)' % (ruta.name, hashlib.sha256(datos).hexdigest()[:16]))
-        return '%s enviado.%s' % (ruta.name, '\n\n' + '\n'.join(lineas[-6:]) if lineas else ' La PS5 no devolvió ningún mensaje; mira la tele.')
+        self.anotar(T('Enviado %s (%s)') % (ruta.name, hashlib.sha256(datos).hexdigest()[:16]))
+        return T('%s enviado.%s') % (ruta.name, '\n\n' + '\n'.join(lineas[-6:]) if lineas else T(' La PS5 no devolvió ningún mensaje; mira la tele.'))
 
     # ---------------------------------------------------------------- tareas y pantalla
     def lanzar(self, titulo, trabajo):
         if self.tarea['activa']:
-            raise Fallo('Ya hay algo en marcha.')
+            raise Fallo(T('Ya hay algo en marcha.'))
         t = self.tarea = {'n': self.tarea['n'] + 1, 'activa': True, 'titulo': titulo, 'pasos': [], 'ok': None, 'texto': ''}
 
         def paso(texto):
@@ -813,8 +818,8 @@ class Motor:
                 'pc': {'fase': self.pc['fase'], 'juego': self.pc['juego'], 'error': self.pc['error'], 'lugar': lugar and lugar['id'], 'ruta': lugar and lugar['ruta'],
                        'lugares': self.lugares(), 'libres': [{'slot': s, 'ranura': nombre_ranura(s)} for s in RANURAS if s not in ocupadas] if lugar else []},
                 'partidas': {l: [self.ficha(p) for p in v] for l, v in self.partidas.items()},
-                'sugerencia': self.sugerencia(), 'tarea': self.tarea, 'ajustes': {'auto_modulo': self.c['auto_modulo'], 'claves': bool(self.claves)},
-                'faltan': [dict({c: PIEZAS[k][c] for c in ('nombre', 'para', 'kb', 'de')}, id=k) for k in self.faltan()]}
+                'sugerencia': self.sugerencia(), 'tarea': self.tarea, 'ajustes': {'auto_modulo': self.c['auto_modulo'], 'claves': bool(self.claves), 'idioma': self.c['idioma']},
+                'faltan': [{'id': k, 'nombre': T(z['nombre']), 'para': T(z['para']), 'kb': z['kb'], 'de': z['de']} for k, z in ((k, PIEZAS[k]) for k in self.faltan())]}
 
     def cerrar(self):
         self._fin.set()
@@ -826,9 +831,9 @@ def explicar(e):
         return str(e)
     codigo = getattr(e, 'code', '')
     textos = {
-        'jb_unreachable': 'La PS5 ha dejado de responder. Comprueba que siga encendida y con el jailbreak hecho.',
-        'jb_elfldr_unreachable': 'El cargador de la PS5 no responde. ¿Está hecho el jailbreak?',
-        'vodka_running': 'GTA VI está abierto en el PC. Ciérralo y vuelve a intentarlo.',
-        'xbox_keys_missing': 'Faltan las claves de guardado. Descárgalas desde Partidas.',
+        'jb_unreachable': T('La PS5 ha dejado de responder. Comprueba que siga encendida y con el jailbreak hecho.'),
+        'jb_elfldr_unreachable': T('El cargador de la PS5 no responde. ¿Está hecho el jailbreak?'),
+        'vodka_running': T('GTA VI está abierto en el PC. Ciérralo y vuelve a intentarlo.'),
+        'xbox_keys_missing': T('Faltan las claves de guardado. Descárgalas desde Partidas.'),
     }
-    return textos.get(codigo) or 'Algo ha fallado: %s' % (e or type(e).__name__)
+    return textos.get(codigo) or T('Algo ha fallado: %s') % (e or type(e).__name__)

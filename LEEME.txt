@@ -9,6 +9,7 @@ CÓMO SE USA
 4. Cierra GTA VI en los dos lados, revisa lo que propone y acepta.
 
 TEN EN CUENTA
+- La app sale en el idioma de Windows. Puedes cambiarlo en Ajustes. / English: see README.txt
 - El candado protege una ranura: no se podrá reemplazar.
 - Antes de reemplazar algo se guarda en Copias, y desde ahí se restaura. De la PS5 se conservan las 30 últimas.
 - En la PS5 solo se puede escribir en ranuras que ya existan. En el PC también en vacías.

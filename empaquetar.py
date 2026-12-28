@@ -13,7 +13,7 @@ if destino.exists():
 
 fuera = shutil.ignore_patterns('__pycache__', '*.pyc')
 shutil.copytree(AQUI / 'programa', destino / 'programa', ignore=fuera)
-for f in ('LICENSE', 'NOTICE', 'CREDITOS.md', 'LEEME.txt'):
+for f in ('LICENSE', 'NOTICE', 'CREDITOS.md', 'LEEME.txt', 'README.txt'):
     shutil.copy(AQUI / f, destino / f)
 
 p = destino / 'python'

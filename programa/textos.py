@@ -1,0 +1,266 @@
+# Save Fuga - Copyright (C) 2026 JeisonCadenaC (https://github.com/JeisonCadenaC/save-fuga)
+# GPL v3 con los términos adicionales de NOTICE. Sin garantía.
+"""Los textos en inglés. El español es el original y va en el código; aquí cada frase tiene su traducción.
+pruebas/idiomas.py comprueba que no falte ni sobre ninguna."""
+import ctypes
+
+IDIOMAS = ('es', 'en')
+idioma = 'es'
+
+
+def usar(cual):
+    """'es' o 'en'; cualquier otra cosa, el idioma de Windows."""
+    global idioma
+    idioma = cual if cual in IDIOMAS else 'es' if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x0A else 'en'
+
+
+def T(texto):
+    return EN.get(texto, texto) if idioma == 'en' else texto
+
+
+EN = {
+    # ---- partidas y ranuras
+    'Autoguardado': 'Autosave',
+    'Ranura %d': 'Slot %d',
+    '(Autoguardado) ': '(Autosave) ',
+    'Los dos tienen la misma partida': 'Both sides have the same save',
+    'El PC tiene la más reciente': 'The PC has the latest one',
+    'La PS5 tiene la más reciente': 'The PS5 has the latest one',
+
+    # ---- lo que se descarga
+    'Claves de guardado': 'Save keys',
+    'GTA VI cifra sus partidas. Con esto se pueden leer y volver a cerrar.': 'GTA VI encrypts its saves. These keys let the app read them and seal them again.',
+    'Módulo para la PS5': 'PS5 module',
+    'Se carga en tu consola tras el jailbreak y lee y escribe las partidas.': 'Loaded into your console after the jailbreak. It reads and writes the saves.',
+    'Descargando: %s (%s)': 'Downloading: %s (%s)',
+    'Descargando lo que falta': 'Downloading what’s missing',
+    'No he podido descargar: %s.\nComprueba tu conexión y vuelve a intentarlo.': 'Couldn’t download: %s.\nCheck your connection and try again.',
+    '%s: lo descargado no es lo que esperaba, así que no lo uso.\nBusca una versión nueva de Save Fuga.':
+        '%s: the download isn’t what I expected, so I won’t use it.\nLook for a newer version of Save Fuga.',
+    'Comprobado': 'Verified',
+    'Ya está todo. No hace falta volver a descargarlo.': 'All set. You won’t need to download it again.',
+    'Descarga de %s: %s': 'Download of %s: %s',
+    'No se pudo guardar jugadas.json: %s': 'Couldn’t save jugadas.json: %s',
+    'Ese archivo no tiene las claves de guardado de GTA VI.': 'That file doesn’t contain the GTA VI save keys.',
+    'Faltan las claves de guardado. Descárgalas desde Partidas.': 'The save keys are missing. Download them from Saves.',
+
+    # ---- PC
+    'En esa carpeta no hay partidas de Vodka.\nElige la carpeta «data» de Vodka o una que la contenga.':
+        'There are no Vodka saves in that folder.\nChoose Vodka’s “data” folder or one that contains it.',
+    'No encuentro las partidas de Vodka en este PC.': 'I can’t find any Vodka saves on this PC.',
+    'No se puede leer: ': 'Can’t read: ',
+    'dañada': 'damaged',
+
+    # ---- PS5
+    'Esa dirección no es válida.': 'That address isn’t valid.',
+    'Esa consola es una PS4.': 'That console is a PS4.',
+    'Falta descargar el módulo de la PS5.': 'The PS5 module hasn’t been downloaded yet.',
+    'Cargando el módulo en la PS5': 'Loading the module into the PS5',
+    'No se pudo cargar el módulo: %s': 'Couldn’t load the module: %s',
+    'Enviando el módulo': 'Sending the module',
+    'Módulo cargado. Ya puedo leer tus partidas.': 'Module loaded. I can read your saves now.',
+    'Una partida de la PS5 parece dañada: %s': 'A PS5 save looks damaged: %s',
+    'No encuentro ninguna PS5 con el jailbreak hecho en tu red.': 'I can’t find a jailbroken PS5 on your network.',
+    'La PS5 todavía no está lista.': 'The PS5 isn’t ready yet.',
+    'La PS5 ha dejado de responder. Comprueba que siga encendida y con el jailbreak hecho.': 'The PS5 stopped responding. Check that it’s still on and jailbroken.',
+    'El cargador de la PS5 no responde. ¿Está hecho el jailbreak?': 'The PS5 loader isn’t responding. Is the console jailbroken?',
+
+    # ---- pasar una partida
+    'Pasando la partida': 'Transferring the save',
+    'Esa partida ya no está. Actualiza y vuelve a elegir.': 'That save is gone. Refresh and choose again.',
+    'Elige una ranura de destino.': 'Choose a destination slot.',
+    'En la PS5 no existe la %s. Guarda una vez en ella desde el juego y vuelve.': 'The PS5 has no %s. Save to it once in the game, then come back.',
+    'GTA VI está abierto en el PC. Ciérralo y vuelve a intentarlo.': 'GTA VI is open on the PC. Close it and try again.',
+    'GTA VI está abierto en la PS5. Ciérralo del todo (botón Opciones → Cerrar juego).': 'GTA VI is open on the PS5. Close it completely (Options button → Close Game).',
+    '%s está protegida. Quítale el candado si de verdad quieres reemplazarla.': '%s is protected. Unlock it if you really want to replace it.',
+    'No hace falta: el destino ya tiene esa misma partida.': 'Nothing to do: the destination already has that same save.',
+    'Vas a reemplazar una partida más nueva que la que copias.': 'You’re about to replace a save that’s newer than the one you’re copying.',
+    'Vas a reemplazar una partida con más progreso.': 'You’re about to replace a save with more progress.',
+    'El autoguardado que vas a reemplazar parece de otra partida.': 'The autosave you’re about to replace looks like a different playthrough.',
+    'No puedo ver si GTA VI está abierto en la PS5. Ciérralo antes de seguir.': 'I can’t tell whether GTA VI is open on the PS5. Close it before you continue.',
+    'Esa operación ha caducado. Vuelve a empezar.': 'That operation expired. Start again.',
+    'Comprobando que nada ha cambiado': 'Checking that nothing has changed',
+    'Alguna partida ha cambiado mientras decidías. No he tocado nada: vuelve a empezar.': 'A save changed while you were deciding. Nothing was touched: start again.',
+    'Actualizando la lista': 'Refreshing the list',
+    '%s\n\nYa está en el PC y comprobada. Puedes abrir Vodka.': '%s\n\nIt’s on the PC and verified. You can open Vodka.',
+    'Pulsa «Continuar» en la PS5.': 'Press “Continue” on the PS5.',
+    'En la PS5 usa «Cargar partida».': 'Use “Load Game” on the PS5.',
+    '%s\n\nYa está en la PS5 y comprobada. %s\n\nEn la lista del juego puede salir con el nombre y la hora viejos hasta que vuelva a guardar.':
+        '%s\n\nIt’s on the PS5 and verified. %s\n\nThe game’s list may show the old name and time until it saves again.',
+    'Guardando copia y escribiendo: %s': 'Backing up and writing: %s',
+    '%s del PC no quedó como debía. Restaura la copia desde Copias.': '%s on the PC didn’t end up as it should. Restore the backup from Backups.',
+    'Preparando la partida para la PS5': 'Preparing the save for the PS5',
+    'El paquete cambiaría algo más que la partida. No he escrito nada.': 'The package would change more than the save. Nothing was written.',
+    'El paquete no contiene la partida correcta. No he escrito nada.': 'The package doesn’t hold the right save. Nothing was written.',
+    'Guardando copia de la PS5: %s': 'Backing up from the PS5: %s',
+    'Se ha abierto GTA VI en la PS5. He parado antes de escribir: %s.': 'GTA VI was opened on the PS5. I stopped before writing: %s.',
+    'Escribiendo en la PS5: %s. No la apagues ni abras el juego': 'Writing to the PS5: %s. Don’t turn it off or open the game',
+    'Releyendo de la PS5 para comprobar: %s': 'Reading back from the PS5 to verify: %s',
+    '%s de la PS5 no quedó como debía. Restaura la copia desde Copias.': '%s on the PS5 didn’t end up as it should. Restore the backup from Backups.',
+    'La partida llegó bien, pero otra ranura de la PS5 cambió mientras tanto. ¿Tenías el juego abierto?': 'The save arrived fine, but another PS5 slot changed meanwhile. Was the game open?',
+    'Esa copia ya no está.': 'That backup is gone.',
+    'Ese archivo no es una partida de GTA VI que pueda leer.': 'That file isn’t a GTA VI save I can read.',
+
+    # ---- enviar .elf
+    'Enviando a la PS5': 'Sending to the PS5',
+    'Ese archivo ya no está.': 'That file is gone.',
+    'Ese archivo no es un .elf válido.': 'That file isn’t a valid .elf.',
+    'Enviando %s': 'Sending %s',
+    'Esperando respuesta de la PS5': 'Waiting for the PS5 to reply',
+    'La PS5 cortó el envío: %s': 'The PS5 cut the transfer: %s',
+    '%s enviado.%s': '%s sent.%s',
+    ' La PS5 no devolvió ningún mensaje; mira la tele.': ' The PS5 sent no message back; check the TV.',
+    'Enviado %s (%s)': 'Sent %s (%s)',
+    'Ya hay algo en marcha.': 'Something is already running.',
+    'Algo ha fallado: %s': 'Something went wrong: %s',
+
+    # ---- cuadros de Windows
+    'Carpeta con las partidas de Vodka': 'Folder with your Vodka saves',
+    'Abrir una partida de GTA VI': 'Open a GTA VI save',
+    'Archivo de claves': 'Key file',
+    'Claves': 'Keys',
+    'Todos': 'All files',
+    'Elegir un .elf para la PS5': 'Choose an .elf for the PS5',
+    'Programas de PS5': 'PS5 programs',
+    'Save Fuga ya está abierto.': 'Save Fuga is already open.',
+    'No se ha podido abrir.\n\n': 'It couldn’t be opened.\n\n',
+
+    # ---- la ventana: secciones
+    'Secciones': 'Sections',
+    'Partidas': 'Saves',
+    'Copias': 'Backups',
+    'Enviar .elf': 'Send .elf',
+    'Ajustes': 'Settings',
+    'Antes de empezar': 'Before you start',
+    'Falta descargar esto. No es de Save Fuga, así que no va incluido: lo bajo de su sitio original y compruebo que nadie lo haya cambiado. Solo hace falta una vez.':
+        'This still needs downloading. It isn’t part of Save Fuga, so it’s not included: I get it from its original site and check that nobody has changed it. You only need to do this once.',
+    'Descargar': 'Download',
+    'Ya tengo las claves…': 'I already have the keys…',
+    'De {0}': 'From {0}',
+    'Abrir archivo…': 'Open file…',
+    'Partidas del PC': 'PC saves',
+    'Partidas de la PS5': 'PS5 saves',
+    'Ponerla también en el autoguardado, que es lo que abre «Continuar»': 'Also write it to the autosave, which is what “Continue” opens',
+    'Actualizar': 'Refresh',
+    'Antes de reemplazar una partida se guarda aquí la anterior. Restaurar la devuelve a su ranura, y también guarda copia de lo que haya en ese momento.':
+        'Before a save is replaced, the previous one is kept here. Restoring puts it back in its slot, and backs up whatever is there at that moment.',
+    'Abrir la carpeta': 'Open folder',
+    'Enviar un .elf a la PS5': 'Send an .elf to the PS5',
+    'Para actualizar tu autoloader o cargar otra herramienta. Un .elf tiene control total de la consola: envía solo los que conozcas.':
+        'To update your autoloader or load another tool. An .elf has full control of the console: only send ones you know.',
+    'Elegir archivo…': 'Choose file…',
+    'Usar otra consola': 'Use another console',
+    'Buscar en toda la red': 'Search the whole network',
+    'IP de la PS5': 'PS5 IP address',
+    'Conectar por IP': 'Connect by IP',
+    'Módulo de partidas': 'Save module',
+    'La PS5 necesita un módulo que lee y escribe las partidas. Hay que cargarlo una vez por cada jailbreak.':
+        'The PS5 needs a module that reads and writes the saves. It has to be loaded once per jailbreak.',
+    'Cargarlo solo en cuanto detecte el jailbreak': 'Load it automatically as soon as the jailbreak is detected',
+    'Cargarlo ahora': 'Load it now',
+    'Elegir carpeta…': 'Choose folder…',
+    'Idioma': 'Language',
+    'El de Windows': 'Same as Windows',
+    'Créditos': 'Credits',
+    ', hecho por': ', made by',
+    '. Código abierto con licencia GPL v3, sin garantía:': '. Open source under the GPL v3, with no warranty:',
+    'Save Fuga es una versión modificada, no la oficial. NotHGM no la hace, revisa ni mantiene.':
+        'Save Fuga is a modified version, not the official one. NotHGM doesn’t make, check or maintain it.',
+    'El módulo de la PS5 y la conexión con la consola son de': 'The PS5 module and the console connection are by',
+    '. Las claves se descargan del proyecto de': '. The keys are downloaded from the project by',
+    'Aviso': 'Disclaimer',
+    'Save Fuga no tiene relación con Rockstar Games, Take-Two, Sony ni Microsoft. No incluye el juego, ni partes de él, ni ningún jailbreak. Úsalo con tus propias partidas del modo historia. Lo usas bajo tu responsabilidad: guarda copias de lo que no quieras perder.':
+        'Save Fuga is not affiliated with Rockstar Games, Take-Two, Sony or Microsoft. It doesn’t include the game, any part of it, or any jailbreak. Use it with your own story mode saves. You use it at your own risk: back up anything you don’t want to lose.',
+    'Hecho por': 'Made by',
+    'Ver en GitHub': 'View on GitHub',
+    'Cancelar': 'Cancel',
+    'Listo': 'Done',
+
+    # ---- la ventana: conexión
+    'El programa no ha contestado bien.': 'The app didn’t reply properly.',
+    'El programa se ha cerrado. Vuelve a abrirlo.': 'The app has closed. Open it again.',
+    '¿Cuál es tu PS5?': 'Which one is your PS5?',
+    'Buscando tu PS5 en la red…': 'Looking for your PS5 on the network…',
+    'Buscar a fondo': 'Search deeper',
+    '{0} está en reposo': '{0} is in rest mode',
+    '{0} está apagada o fuera de la red': '{0} is off or not on the network',
+    'Haz el jailbreak y sigo solo': 'Jailbreak it and I’ll take it from there',
+    'No se cargó el módulo': 'The module didn’t load',
+    'Reintentar': 'Retry',
+    'Falta el módulo': 'Module not loaded',
+    'Cargarlo': 'Load it',
+    'Módulo cargado': 'Module loaded',
+    'Cargando el módulo…': 'Loading the module…',
+    'Módulo': 'Module',
+    'Cierra GTA VI en la PS5': 'Close GTA VI on the PS5',
+    'GTA VI: no lo puedo ver': 'GTA VI: can’t tell',
+    'GTA VI cerrado en la PS5': 'GTA VI closed on PS5',
+    'Cierra GTA VI en el PC': 'Close GTA VI on the PC',
+    'GTA VI cerrado en el PC': 'GTA VI closed on PC',
+    'Buscando en toda la red…': 'Searching the whole network…',
+    'He encontrado varias: {0}. Escribe la tuya en Ajustes.': 'I found several: {0}. Enter yours in Settings.',
+
+    # ---- la ventana: partidas
+    'Archivo: {0}': 'File: {0}',
+    'Archivo': 'File',
+    'La más reciente': 'Latest',
+    'Parece de otra partida': 'Looks like another playthrough',
+    'Protegida': 'Protected',
+    'Ranura vacía': 'Empty slot',
+    'Quitar la protección': 'Remove protection',
+    'Proteger: no se podrá reemplazar': 'Protect: it can’t be replaced',
+    'Quitar la protección de {0}': 'Remove protection from {0}',
+    'Proteger {0}': 'Protect {0}',
+    'Cambiar…': 'Change…',
+    'Carpeta de partidas': 'Saves folder',
+    'Sin carpeta': 'No folder',
+    'Falta el archivo de claves para leer las partidas.': 'The key file is missing, so the saves can’t be read.',
+    'Cargar claves…': 'Load keys…',
+    'Leyendo tus partidas…': 'Reading your saves…',
+    'Usuario de la PS5': 'PS5 user',
+    'Usuario {0}': 'User {0}',
+    'Usuario {0} · en uso en la consola': 'User {0} · active on the console',
+    'Usuario de la consola': 'Console user',
+    'Buscando tu PS5…': 'Looking for your PS5…',
+    'Elige tu PS5 arriba.': 'Choose your PS5 above.',
+    'Enciende la PS5. Sigo solo en cuanto aparezca.': 'Turn on the PS5. I’ll carry on as soon as it shows up.',
+    'La PS5 está en reposo. Enciéndela.': 'The PS5 is in rest mode. Turn it on.',
+    'Haz el jailbreak. En cuanto lo detecte, cargo el módulo y leo tus partidas.': 'Jailbreak the console. As soon as I detect it, I’ll load the module and read your saves.',
+    'Falta cargar el módulo.': 'The module needs loading.',
+    'GTA VI está abierto en la PS5. Ciérralo y leo tus partidas.': 'GTA VI is open on the PS5. Close it and I’ll read your saves.',
+    'No hay partidas de GTA VI. Guarda una vez en el juego.': 'There are no GTA VI saves. Save once in the game.',
+    'Falta el archivo de claves.': 'The key file is missing.',
+    'Elige una partida en cada lado': 'Choose a save on each side',
+    'encima de {0}': 'replaces {0}',
+    'en una ranura vacía': 'into an empty slot',
+    'Pasar a la PS5 →': 'Send to PS5 →',
+    '← Traer al PC': '← Bring to PC',
+    'Leyendo las dos partidas…': 'Reading both saves…',
+    'Restaurar en el PC': 'Restore on the PC',
+    'Restaurar en la PS5': 'Restore on the PS5',
+    'Traer al PC': 'Bring to PC',
+    'Pasar a la PS5': 'Send to PS5',
+    'Se copia': 'Copying',
+    'Se escribe en': 'Writing to',
+    'Se reemplaza en el PC': 'Replacing on the PC',
+    'Se reemplaza en la PS5': 'Replacing on the PS5',
+    'Antes guardo una copia de lo que haya.': 'Whatever is there gets backed up first.',
+    'Restaurar': 'Restore',
+    'Hecho': 'Done',
+    'No se ha podido': 'It didn’t work',
+
+    # ---- la ventana: copias, .elf y ajustes
+    '{0} · {1} · jugada el {2} · copia del {3}': '{0} · {1} · played {2} · backed up {3}',
+    'Todavía no hay copias.': 'No backups yet.',
+    'Enviar a {0}': 'Send to {0}',
+    '{0} se ejecutará en la consola con control total. Guarda lo que tengas abierto en ella.': '{0} will run on the console with full control. Save anything you have open on it.',
+    'Enviar': 'Send',
+    'No hay ningún .elf en Descargas.': 'There are no .elf files in Downloads.',
+    '{0} en {1}. Si cambia de dirección, la vuelvo a encontrar.': '{0} at {1}. If its address changes, I’ll find it again.',
+    'Todavía no has elegido ninguna.': 'You haven’t chosen one yet.',
+    'No he encontrado ninguna carpeta de Vodka.': 'I haven’t found any Vodka folder.',
+    'Ya están puestas: no tienes que hacer nada. GTA VI cifra sus partidas y sin esto no se pueden leer.': 'Already in place: there’s nothing you need to do. GTA VI encrypts its saves and they can’t be read without this.',
+    'Faltan. Descárgalas desde Partidas, o carga aquí el keys.json de Save Garage.': 'Missing. Download them from Saves, or load Save Garage’s keys.json here.',
+    'Usar otro archivo…': 'Use another file…',
+    'Cargar archivo…': 'Load file…',
+}

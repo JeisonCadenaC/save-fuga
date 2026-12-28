@@ -8,7 +8,7 @@ Se apoya en el trabajo de otras personas:
 |---|---|---|---|
 | [Save Garage](https://github.com/NotHGM/save-garage) | [NotHGM](https://github.com/NotHGM) | GPL-3.0 y NOTICE | El motor de partidas: `programa/motor_sg/encsave.py`, `platforms.py`, `vodka.py` y `xboxsave.py`. |
 | [save-garage-jb-ps5](https://github.com/chewlord76/save-garage-jb-ps5) | [chewlord76](https://github.com/chewlord76) | GPL-3.0 | La conexión con la PS5 (`programa/motor_sg/jbps5.py`) y el módulo de la consola, que la app descarga. |
-| [gta6-ps5-to-victory](https://github.com/Noamb15/gta6-ps5-to-victory) | [Noamb15](https://github.com/Noamb15) | MIT | El formato de las partidas, dentro de `xboxsave.py`, que lleva su aviso. |
+| [GTA 6 Save to Anything](https://github.com/Noamb15/gta6-save-to-anything) (antes gta6-ps5-to-victory) | [Noamb15](https://github.com/Noamb15) | MIT | El formato de las partidas, dentro de `xboxsave.py`, que lleva su aviso. |
 | [ViceHex](https://github.com/spk-c/ViceHex) | [spk-c](https://github.com/spk-c) | GPL-3.0 | Partes de `platforms.py`. |
 | [GTA-6-Save-decrypt](https://github.com/alfizari/GTA-6-Save-decrypt) | [alfizari](https://github.com/alfizari) | Sin licencia | Las claves de guardado. No se incluyen: la app las descarga de ahí. |
 | [cryptography](https://github.com/pyca/cryptography) | The Python Cryptographic Authority | Apache-2.0 o BSD | El cifrado. Va en la versión portátil. |

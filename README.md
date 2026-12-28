@@ -5,27 +5,34 @@
   </picture>
 </p>
 
-<p align="center">Pasa tus partidas de GTA VI entre <b>Vodka (PC)</b> y una <b>PS5 con jailbreak</b>, en los dos sentidos.</p>
+<p align="center">La forma más directa de pasar tus partidas de GTA VI entre <b>Vodka</b> y tu <b>PS5 con jailbreak</b>, en los dos sentidos.</p>
 
 <p align="center">
   <a href="https://github.com/JeisonCadenaC/save-fuga/releases/latest"><b>Descargar para Windows</b></a> ·
   <a href="#cómo-se-usa">Cómo se usa</a> ·
   <a href="#créditos">Créditos</a> ·
-  <a href="#english">English</a>
+  <a href="README.en.md">English</a>
 </p>
 
 ![La ventana de Save Fuga con las partidas del PC a la izquierda y las de la PS5 a la derecha](docs/ventana.png)
 
+Abres la app, haces el jailbreak y aceptas. No hay que escribir la IP de la consola, ni abrir nada en ella, ni descifrar archivos a mano.
+
 ## Qué hace
 
 - **Encuentra tu PS5 en la red** y la reconoce aunque cambie de IP.
-- **Espera el jailbreak** y carga en la consola el módulo que lee las partidas.
-- **Encuentra las partidas de Vodka** y te deja elegir otra carpeta, otra ranura o un archivo suelto.
+- **Espera el jailbreak** y carga ella sola en la consola el módulo que lee las partidas.
+- **Pasa de cualquier ranura a cualquier otra.** Tu ranura 2 del PC puede ir a la 3 de la PS5, y la app recuerda la pareja.
 - **Te dice qué lado va por delante** y propone qué copiar y dónde.
-- **Guarda una copia antes de reemplazar nada**, relee lo escrito y comprueba que es idéntico. Las copias se restauran con un botón.
+- **Guarda una copia antes de reemplazar nada**, relee lo escrito y comprueba que es idéntico. Las copias se restauran con un botón, también en la PS5.
 - **Se niega a escribir con el juego abierto**, en el PC o en la PS5, y avisa si vas a perder progreso.
 - **Tiene candados** para las ranuras que no quieres que se toquen.
 - **Envía otros `.elf`** a la consola, por ejemplo para actualizar tu autoloader.
+- Está en **español e inglés**.
+
+### ¿Usas otro emulador, una Xbox o una PS5 sin jailbreak?
+
+Entonces te conviene [GTA 6 Save to Anything](https://github.com/Noamb15/gta6-save-to-anything), de Noamb15: funciona con muchos más sistemas y también en Linux. Save Fuga solo hace un camino, el de Vodka y una PS5 con jailbreak, y procura que sea lo más corto posible.
 
 ## Cómo se usa
 
@@ -75,7 +82,11 @@ pip install -r requirements.txt
 python programa/app.py
 ```
 
-`python empaquetar.py` crea el `.zip` portátil en `dist`. Las pruebas usan una PS5 simulada y una copia de tus partidas de Vodka, nunca las originales: `python programa/pruebas/prueba.py <carpeta temporal> <copias de una PS5>`.
+- `python empaquetar.py` crea el `.zip` portátil en `dist`.
+- `python programa/pruebas/idiomas.py` comprueba que no falte ninguna traducción.
+- `python programa/pruebas/prueba.py <carpeta temporal> <copias de una PS5>` prueba el resto con una PS5 simulada y una copia de tus partidas de Vodka, nunca con las originales.
+
+Los textos en inglés están en `programa/textos.py`.
 
 ## Créditos
 
@@ -83,16 +94,8 @@ Hecho por **[JeisonCadenaC](https://github.com/JeisonCadenaC)**.
 
 Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
 
-Save Fuga es una versión modificada de Save Garage y no la oficial: NotHGM no la hace, revisa ni mantiene. Usa además el puente con la PS5 de [chewlord76](https://github.com/chewlord76/save-garage-jb-ps5). La lista completa está en [CREDITOS.md](CREDITOS.md).
+Save Fuga es una versión modificada de Save Garage y no la oficial: NotHGM no la hace, revisa ni mantiene. Usa además el puente con la PS5 de [chewlord76](https://github.com/chewlord76/save-garage-jb-ps5) y el trabajo de [Noamb15](https://github.com/Noamb15/gta6-save-to-anything) con el formato de las partidas. La lista completa está en [CREDITOS.md](CREDITOS.md).
 
 Licencia [GPL v3](LICENSE) con los términos adicionales de [NOTICE](NOTICE).
 
 La marca une dos runas en una misma asta: **Sowilo**, la S, y **Fehu**, la F, «la riqueza que se mueve».
-
-## English
-
-Save Fuga moves your GTA VI story saves between **Vodka (PC)** and a **jailbroken PS5**, both ways. It finds the console, waits for the jailbreak, loads the save module, backs up whatever it replaces and reads everything back to check it. The interface is in Spanish.
-
-[Download the latest release](https://github.com/JeisonCadenaC/save-fuga/releases/latest), unzip it and open `Save Fuga.exe`. On first run it downloads the save keys and the PS5 module from their original projects and only uses them if their SHA-256 matches.
-
-Not affiliated with or endorsed by Rockstar Games, Take-Two, Sony or Microsoft. It contains no game files and no jailbreak. No warranty: keep backups. GPL v3, based on Save Garage by NotHGM; this is a modified version, not the official one.

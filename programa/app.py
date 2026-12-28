@@ -5,11 +5,12 @@
 import ctypes, http.server, json, os, secrets, subprocess, sys, threading, time, traceback, webbrowser
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
-import motor
+import motor, textos
 from motor import Fallo
+from textos import T
 
 DATOS = motor.AQUI.parent / 'datos'
-VERSION = '1.0.2'
+VERSION = '1.1.0'
 ENLACES = {'autor': 'https://github.com/JeisonCadenaC', 'proyecto': 'https://github.com/JeisonCadenaC/save-fuga',
            'savegarage': 'https://github.com/NotHGM/save-garage', 'modulo': 'https://github.com/chewlord76/save-garage-jb-ps5',
            'claves': 'https://github.com/alfizari/GTA-6-Save-decrypt'}
@@ -43,7 +44,7 @@ class Acciones:
         return self.m.plan(d['origen'], d['destino'], bool(d.get('auto')))
 
     def ejecutar(self, d):
-        self.m.lanzar('Pasando la partida', lambda paso: self.m.ejecutar(d['id'], paso))
+        self.m.lanzar(T('Pasando la partida'), lambda paso: self.m.ejecutar(d['id'], paso))
 
     def copias(self, d):
         return {'copias': self.m.copias()}
@@ -62,18 +63,18 @@ class Acciones:
     def buscar(self, d):
         ips = self.m.buscar_a_fondo()
         if not ips:
-            raise Fallo('No encuentro ninguna PS5 con el jailbreak hecho en tu red.')
+            raise Fallo(T('No encuentro ninguna PS5 con el jailbreak hecho en tu red.'))
         return {'ips': ips}
 
     def modulo(self, d):
-        self.m.lanzar('Cargando el módulo en la PS5', self._modulo)
+        self.m.lanzar(T('Cargando el módulo en la PS5'), self._modulo)
 
     def _modulo(self, paso):
-        paso('Enviando el módulo')
+        paso(T('Enviando el módulo'))
         self.m.inyectar()
         if self.m.ps5['fase'] == 'error':
             raise Fallo(self.m.ps5['error'])
-        return 'Módulo cargado. Ya puedo leer tus partidas.'
+        return T('Módulo cargado. Ya puedo leer tus partidas.')
 
     def usuario(self, d):
         if d['uid'] in self.m.ps5['usuarios']:
@@ -89,23 +90,23 @@ class Acciones:
             self.m.mirar_pc()
 
     def carpeta(self, d):
-        r = dialogo('carpeta', title='Carpeta con las partidas de Vodka')
+        r = dialogo('carpeta', title=T('Carpeta con las partidas de Vodka'))
         if r:
             self.m.usar_carpeta(r)
             self.m.mirar_pc()
 
     def archivo(self, d):
-        r = dialogo('archivo', title='Abrir una partida de GTA VI')
+        r = dialogo('archivo', title=T('Abrir una partida de GTA VI'))
         return {'partida': self.m.abrir_archivo(r) if r else None}
 
     def claves(self, d):
-        r = dialogo('archivo', title='Archivo de claves', filetypes=[('Claves', '*.json *.py'), ('Todos', '*.*')])
+        r = dialogo('archivo', title=T('Archivo de claves'), filetypes=[(T('Claves'), '*.json *.py'), (T('Todos'), '*.*')])
         if r:
             self.m.poner_claves(r)
             self.m.mirar_pc()
 
     def descargar(self, d):
-        self.m.lanzar('Descargando lo que falta', self.m.descargar)
+        self.m.lanzar(T('Descargando lo que falta'), self.m.descargar)
 
     def enlace(self, d):
         webbrowser.open(ENLACES[d['a']])
@@ -114,18 +115,22 @@ class Acciones:
         self.m.proteger('pc' if d['lado'] == 'pc' else 'ps5', d['slot'], bool(d['si']))
 
     def ajustes(self, d):
-        self.m.c['auto_modulo'] = bool(d['auto_modulo'])
+        if 'auto_modulo' in d:
+            self.m.c['auto_modulo'] = bool(d['auto_modulo'])
+        if d.get('idioma') in ('', *textos.IDIOMAS):
+            self.m.c['idioma'] = d['idioma']
+            textos.usar(d['idioma'])
         self.m.guardar()
 
     def elfs(self, d):
         return {'elfs': self.m.elfs()}
 
     def elegir_elf(self, d):
-        r = dialogo('archivo', title='Elegir un .elf para la PS5', initialdir=os.path.expandvars(r'%USERPROFILE%\Downloads'), filetypes=[('Programas de PS5', '*.elf *.bin')])
+        r = dialogo('archivo', title=T('Elegir un .elf para la PS5'), initialdir=os.path.expandvars(r'%USERPROFILE%\Downloads'), filetypes=[(T('Programas de PS5'), '*.elf *.bin')])
         return {'elf': self.m.elf(r) if r else None}
 
     def enviar_elf(self, d):
-        self.m.lanzar('Enviando a la PS5', lambda paso: self.m.enviar_elf(d['id'], paso))
+        self.m.lanzar(T('Enviando a la PS5'), lambda paso: self.m.enviar_elf(d['id'], paso))
 
     def abrir(self, d):
         l = self.m.pc.get('lugar')
@@ -170,6 +175,8 @@ def servidor(m, llave):
                 if not self.permitido(parse_qs(u.query).get('k', [''])[0]):
                     return self.responder(403, b'')
                 return self.responder(200, (motor.AQUI / 'web/index.html').read_bytes(), 'text/html; charset=utf-8')
+            if u.path == '/api/textos' and self.permitido(self.headers.get('X-Llave')):
+                return self.json({'idioma': textos.idioma, 'textos': textos.EN if textos.idioma == 'en' else {}})
             if u.path == '/api/estado' and self.permitido(self.headers.get('X-Llave')):
                 visto[0] = time.time()
                 return self.json(dict(m.estado(), version=VERSION))
@@ -218,7 +225,7 @@ def principal():
         try:
             abrir_ventana(json.loads(sesion.read_text('utf-8'))['url'])
         except (OSError, ValueError, KeyError):
-            ctypes.windll.user32.MessageBoxW(None, 'Save Fuga ya está abierto.', 'Save Fuga', 0x40)
+            ctypes.windll.user32.MessageBoxW(None, T('Save Fuga ya está abierto.'), 'Save Fuga', 0x40)
         return
     m = motor.Motor(DATOS)
     llave = secrets.token_urlsafe(24)
@@ -235,6 +242,7 @@ def principal():
 
 
 if __name__ == '__main__':
+    textos.usar('')
     try:
         principal()
     except Exception:
@@ -243,5 +251,5 @@ if __name__ == '__main__':
             (DATOS / 'error.txt').write_text(texto, 'utf-8')
         except OSError:
             pass
-        ctypes.windll.user32.MessageBoxW(None, 'No se ha podido abrir.\n\n' + texto[-900:], 'Save Fuga', 0x10)
+        ctypes.windll.user32.MessageBoxW(None, T('No se ha podido abrir.\n\n') + texto[-900:], 'Save Fuga', 0x10)
         sys.exit(1)

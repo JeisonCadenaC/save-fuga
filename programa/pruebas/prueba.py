@@ -104,4 +104,12 @@ r = m.plan({'lado': 'pc', 'slot': 'SARC0002'}, {'lado': 'pc', 'slot': 'SARC0012'
 r = m.plan({'lado': 'ps5', 'slot': 'SARC0000'}, {'lado': 'pc', 'slot': 'SARC0013'}, False); m.ejecutar(r['id']); falla('protegida', m.plan, {'lado': 'pc', 'slot': 'SARC0013'}, {'lado': 'pc', 'slot': 'SARC0012'}, False)
 shutil.rmtree(motor.Path(m._lugar()['ruta'])/P.container_folder('SARC0012')); r = m.plan({'lado': 'pc', 'slot': 'SARC0002'}, {'lado': 'pc', 'slot': 'SARC0012'}, False); m.ejecutar(r['id'])
 assert m.leer_pc('SARC0012').huella == m.leer_pc('SARC0002').huella and m.protegida('pc', 'SARC0012'); ok('una ranura protegida que se borró se puede recuperar, y sigue protegida')
+
+# --- en inglés: los mensajes, los nombres y el título que verá el juego
+import textos
+textos.usar('en'); falla('is protected', m.plan, {'lado': 'pc', 'slot': 'SARC0013'}, {'lado': 'pc', 'slot': 'SARC0003'}, False); assert m.ficha(p0)['ranura'] == 'Slot 2' and m.ficha(p0)['fecha'][3:6].isalpha()
+cab = lambda p, s: X.parse_header(motor.contenedor(p, s, X.XBOX, m.claves)).title
+assert cab(p0, 'SARC0015') == '(Autosave) ' + p0.titulo; textos.usar('es'); assert cab(p0, 'SARC0015') == '(Autoguardado) ' + p0.titulo
+fr = bytearray(P.retarget(p0.crudo, 'SARC0015')); t = '(Sauvegarde auto) Titre'.encode('utf-16-le'); fr[X.OFF_TITLE:X.OFF_SLOT] = t.ljust(X.OFF_SLOT - X.OFF_TITLE, b'\0'); motor.struct.pack_into('<I', fr, X.OFF_CHECKSUM, X.header_checksum(bytes(fr)))
+fr = X.encode(p0.datos, bytes(fr), m.claves, X.XBOX); q = motor._partida('pc', 'SARC0015', p0.datos, fr); assert q.titulo == 'Titre' and cab(q, 'SARC0004') == 'Titre' and cab(q, 'SARC0015') == '(Sauvegarde auto) Titre'; ok('en inglés, y respeta el idioma en que el juego puso el título')
 print('TODO BIEN')

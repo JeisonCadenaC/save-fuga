@@ -104,7 +104,7 @@ dialog h3{font:400 13px/1 var(--letra);color:var(--suave);margin:16px 0 0}
 #pasos.va li:last-child{color:var(--tinta)} #pasos.va li:last-child::before{background:var(--hielo);animation:late 1.1s infinite}
 #fin{white-space:pre-line;margin-top:14px;overflow-wrap:anywhere;user-select:text} #fin.mal{color:var(--mal)}
 #aviso{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--tinta);color:var(--noche);padding:10px 18px;border-radius:3px;max-width:80vw;white-space:pre-line}
-footer{display:flex;justify-content:flex-end;gap:16px;padding:9px 26px 11px;font-size:13px;color:var(--suave)}
+footer{display:flex;align-items:baseline;justify-content:flex-end;gap:16px;padding:9px 26px 11px;font-size:13px;color:var(--suave)}
 footer button{color:var(--tinta)} footer button:hover{color:var(--brasa)}
 .en{color:var(--hielo);text-decoration:underline;text-underline-offset:2px;padding:0}
 [hidden]{display:none!important}
@@ -149,6 +149,7 @@ footer button{color:var(--tinta)} footer button:hover{color:var(--brasa)}
     <div class="caja"><h2>Módulo de partidas</h2><p>La PS5 necesita un módulo que lee y escribe las partidas. Hay que cargarlo una vez por cada jailbreak.</p><label class="op"><input type="checkbox" id="auto-mod"><span>Cargarlo solo en cuanto detecte el jailbreak</span></label><button class="bt" data-a="modulo" style="margin-top:12px">Cargarlo ahora</button></div>
     <div class="caja"><h2>Partidas del PC</h2><p id="aj-pc"></p><button class="bt" data-a="carpeta">Elegir carpeta…</button> <button class="bt" data-a="abrir-partida">Abrir la carpeta</button></div>
     <div class="caja"><h2>Claves de guardado</h2><p id="aj-claves"></p><button class="bt" data-a="claves" id="bt-claves"></button></div>
+    <div class="caja"><h2>Idioma</h2><select id="idioma" aria-label="Idioma"><option value="">El de Windows</option><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select></div>
     <div class="caja"><h2>Créditos</h2><p><b>Save Fuga <span id="version"></span></b>, hecho por <button class="en" data-en="autor">JeisonCadenaC</button>. Código abierto con licencia GPL v3, sin garantía: <button class="en" data-en="proyecto">github.com/JeisonCadenaC/save-fuga</button></p>
       <p>Based on Save Garage by NotHGM (<button class="en" data-en="savegarage">https://github.com/NotHGM/save-garage</button>)<br>Save Fuga es una versión modificada, no la oficial. NotHGM no la hace, revisa ni mantiene.</p>
       <p>El módulo de la PS5 y la conexión con la consola son de <button class="en" data-en="modulo">chewlord76</button>. Las claves se descargan del proyecto de <button class="en" data-en="claves">alfizari</button>.</p></div>
@@ -166,9 +167,18 @@ const $=s=>document.querySelector(s), llave=new URLSearchParams(location.search)
 const h=(t,p={},...hijos)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(p)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}e.append(...hijos.filter(x=>x!=null&&x!==false));return e};
 let E=null, sel={pc:null,ps5:null}, tocado={pc:false,ps5:false}, extra=null, autoTocado=false, tareaVista=null, firma={}, alAceptar=null, ocupado=false;
 
+/* El español está en el código; TX trae las frases del otro idioma, si toca. {0}, {1}… son los huecos. */
+let TX={};
+const T=(s,...v)=>v.reduce((r,x,i)=>r.replaceAll(`{${i}}`,x),TX[s]||s);
+async function idioma(){
+  const d=await(await fetch('/api/textos',{headers:{'X-Llave':llave}})).json(); TX=d.textos; document.documentElement.lang=d.idioma;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  while(w.nextNode()){const n=w.currentNode,t=n.data.trim();if(TX[t]&&n.parentNode.nodeName!=='SCRIPT')n.data=n.data.replace(t,()=>TX[t])}
+  for(const a of['aria-label','title','placeholder'])document.querySelectorAll(`[${a}]`).forEach(e=>e.setAttribute(a,T(e.getAttribute(a))));
+}
 async function pedir(que,datos={}){
   const r=await fetch('/api/'+que,{method:'POST',headers:{'X-Llave':llave,'Content-Type':'application/json'},body:JSON.stringify(datos)});
-  const d=await r.json().catch(()=>({error:'El programa no ha contestado bien.'}));
+  const d=await r.json().catch(()=>({error:T('El programa no ha contestado bien.')}));
   if(d.error) throw new Error(d.error);
   return d;
 }
@@ -179,9 +189,8 @@ async function mirar(){
   try{
     const r=await fetch('/api/estado',{headers:{'X-Llave':llave}}); if(!r.ok) throw 0;
     E=await r.json(); pintar();
-  }catch(e){ if(E) avisar('El programa se ha cerrado. Vuelve a abrirlo.') }
+  }catch(e){ if(E) avisar(T('El programa se ha cerrado. Vuelve a abrirlo.')) }
 }
-setInterval(mirar,1200);
 addEventListener('pagehide',()=>fetch('/api/adios',{method:'POST',headers:{'X-Llave':llave},keepalive:true}));
 addEventListener('visibilitychange',()=>document.hidden||mirar());
 
@@ -190,32 +199,32 @@ function via(){
   const p=E.ps5, f=p.fase, pasos=[], P=(c,t,...x)=>pasos.push(h('span',{class:'paso '+c},h('i'),t,...x));
   const mini=(t,fn)=>h('button',{class:'mini',onclick:fn},t);
   if(!p.ip){
-    if(f==='elegir') P('mal','¿Cuál es tu PS5?',...p.consolas.map(c=>mini(`${c.nombre} · ${c.ip}`,()=>hacer('consola',{ip:c.ip}))));
-    else P('va','Buscando tu PS5 en la red…',mini('Buscar a fondo',buscar));
+    if(f==='elegir') P('mal',T('¿Cuál es tu PS5?'),...p.consolas.map(c=>mini(`${c.nombre} · ${c.ip}`,()=>hacer('consola',{ip:c.ip}))));
+    else P('va',T('Buscando tu PS5 en la red…'),mini(T('Buscar a fondo'),buscar));
   }else{
     const nombre=p.nombre||'PS5', en=['apagada','reposo'].includes(f);
-    P(en?'mal':f==='buscando'?'va':'ok', en?`${nombre} está ${f==='reposo'?'en reposo':'apagada o fuera de la red'}`:nombre, h('span',{class:'suave chico num'},en?'':[p.ip,p.version].filter(Boolean).join(' · ')));
+    P(en?'mal':f==='buscando'?'va':'ok', en?T(f==='reposo'?'{0} está en reposo':'{0} está apagada o fuera de la red',nombre):nombre, h('span',{class:'suave chico num'},en?'':[p.ip,p.version].filter(Boolean).join(' · ')));
     if(!en){
-      P(p.jailbreak?'ok':f==='sin_jailbreak'?'mal':'va', f==='sin_jailbreak'?'Haz el jailbreak y sigo solo':'Jailbreak');
-      if(f==='error') P('mal','No se cargó el módulo',mini('Reintentar',()=>hacer('modulo')));
-      else if(f==='sin_modulo') P('mal','Falta el módulo',mini('Cargarlo',()=>hacer('modulo')));
-      else P(p.modulo?'ok':p.jailbreak?'va':'', p.modulo?'Módulo cargado':p.jailbreak?'Cargando el módulo…':'Módulo');
-      if(p.modulo) P(p.juego?'mal':'ok', p.juego?'Cierra GTA VI en la PS5':p.juego===null?'GTA VI: no lo puedo ver':'GTA VI cerrado en la PS5');
+      P(p.jailbreak?'ok':f==='sin_jailbreak'?'mal':'va', f==='sin_jailbreak'?T('Haz el jailbreak y sigo solo'):'Jailbreak');
+      if(f==='error') P('mal',T('No se cargó el módulo'),mini(T('Reintentar'),()=>hacer('modulo')));
+      else if(f==='sin_modulo') P('mal',T('Falta el módulo'),mini(T('Cargarlo'),()=>hacer('modulo')));
+      else P(p.modulo?'ok':p.jailbreak?'va':'', p.modulo?T('Módulo cargado'):p.jailbreak?T('Cargando el módulo…'):T('Módulo'));
+      if(p.modulo) P(p.juego?'mal':'ok', p.juego?T('Cierra GTA VI en la PS5'):p.juego===null?T('GTA VI: no lo puedo ver'):T('GTA VI cerrado en la PS5'));
     }
   }
-  P(E.pc.juego?'mal':'ok', E.pc.juego?'Cierra GTA VI en el PC':'GTA VI cerrado en el PC');
+  P(E.pc.juego?'mal':'ok', E.pc.juego?T('Cierra GTA VI en el PC'):T('GTA VI cerrado en el PC'));
   const v=$('#via'); v.replaceChildren(...pasos.flatMap((x,i)=>i?[h('span',{class:'tramo'}),x]:[x]));
 }
-async function buscar(){avisar('Buscando en toda la red…');const r=await hacer('buscar');if(r){if(r.ips.length===1)hacer('consola',{ip:r.ips[0]});else avisar('He encontrado varias: '+r.ips.join(', ')+'. Escribe la tuya en Ajustes.')}}
+async function buscar(){avisar(T('Buscando en toda la red…'));const r=await hacer('buscar');if(r){if(r.ips.length===1)hacer('consola',{ip:r.ips[0]});else avisar(T('He encontrado varias: {0}. Escribe la tuya en Ajustes.',r.ips.join(', ')))}}
 
 /* ---------- partidas ---------- */
 const candado=si=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 16 16');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.6');s.innerHTML=`<rect x="3" y="7" width="10" height="7" rx="1.6" ${si?'fill="currentColor"':''}/><path d="M5.2 7V4.8a2.8 2.8 0 0 1 5.6 0${si?'V7':''}"/>`;return s};
 function tarjeta(p,lado,nueva){
   const id=p.lado==='archivo'?'archivo':p.slot;
-  const et=h('span',{class:'et num'},h('span',{},p.lado==='archivo'?`Archivo: ${p.archivo}`:p.ranura),p.libre?null:h('span',{},p.fecha),nueva&&h('span',{class:'pill n'},'La más reciente'),p.ajena&&h('span',{class:'pill o'},'Parece de otra partida'),p.protegida&&h('span',{class:'pill'},'Protegida'));
-  const b=h('button',{class:'p'+(p.protegida?' prot':''),role:'radio','aria-checked':String(sel[lado]===id),title:p.ruta||false,onclick:()=>{sel[lado]=id;tocado[lado]=true;firma={};pintar()}},h('b',{},p.libre?'Ranura vacía':p.titulo),h('span',{class:'pc num'},p.libre?'':p.porcentaje.toFixed(1)+' %'),et);
+  const et=h('span',{class:'et num'},h('span',{},p.lado==='archivo'?T('Archivo: {0}',p.archivo):p.ranura),p.libre?null:h('span',{},p.fecha),nueva&&h('span',{class:'pill n'},T('La más reciente')),p.ajena&&h('span',{class:'pill o'},T('Parece de otra partida')),p.protegida&&h('span',{class:'pill'},T('Protegida')));
+  const b=h('button',{class:'p'+(p.protegida?' prot':''),role:'radio','aria-checked':String(sel[lado]===id),title:p.ruta||false,onclick:()=>{sel[lado]=id;tocado[lado]=true;firma={};pintar()}},h('b',{},p.libre?T('Ranura vacía'):p.titulo),h('span',{class:'pc num'},p.libre?'':p.porcentaje.toFixed(1)+' %'),et);
   if(p.libre||p.lado==='archivo') return h('div',{class:'fila'},b);
-  return h('div',{class:'fila'},b,h('button',{class:'cand','aria-pressed':String(p.protegida),title:p.protegida?'Quitar la protección':'Proteger: no se podrá reemplazar','aria-label':(p.protegida?'Quitar la protección de ':'Proteger ')+p.ranura,onclick:()=>hacer('proteger',{lado,slot:p.slot,si:!p.protegida})},candado(p.protegida)));
+  return h('div',{class:'fila'},b,h('button',{class:'cand','aria-pressed':String(p.protegida),title:p.protegida?T('Quitar la protección'):T('Proteger: no se podrá reemplazar'),'aria-label':T(p.protegida?'Quitar la protección de {0}':'Proteger {0}',p.ranura),onclick:()=>hacer('proteger',{lado,slot:p.slot,si:!p.protegida})},candado(p.protegida)));
 }
 function vacio(t,...b){return h('div',{class:'vacio'},h('p',{},t),...b)}
 function lista(lado){
@@ -224,19 +233,19 @@ function lista(lado){
   if(firma[lado]===f) return; firma[lado]=f;
   const hijos=[], reciente=(s.sentido==='pc_ps5'&&lado==='pc')||(s.sentido==='ps5_pc'&&lado==='ps5');
   if(lado==='pc'){
-    const r=$('#pc-ruta'), abrir=h('button',{class:'mini',onclick:()=>hacer('carpeta')},'Cambiar…');
-    if(E.pc.lugares.length>1){const q=h('select',{'aria-label':'Carpeta de partidas',onchange:e=>hacer('lugar',{id:e.target.value})},...E.pc.lugares.map(l=>h('option',{value:l.id,selected:l.id===E.pc.lugar},`${l.raiz} (${l.n})`)));r.replaceChildren(q,abrir)}
-    else r.replaceChildren(h('div',{title:E.pc.ruta||false},E.pc.lugares[0]?E.pc.lugares[0].raiz:'Sin carpeta'),abrir);
-    if(E.pc.fase==='sin_carpeta') hijos.push(vacio('No encuentro las partidas de Vodka en este PC.',h('button',{class:'bt',onclick:()=>hacer('carpeta')},'Elegir carpeta…')));
-    if(E.pc.fase==='sin_claves') hijos.push(vacio('Falta el archivo de claves para leer las partidas.',h('button',{class:'bt',onclick:()=>hacer('claves')},'Cargar claves…')));
-    if(E.pc.fase==='leyendo') hijos.push(vacio('Leyendo tus partidas…'));
+    const r=$('#pc-ruta'), abrir=h('button',{class:'mini',onclick:()=>hacer('carpeta')},T('Cambiar…'));
+    if(E.pc.lugares.length>1){const q=h('select',{'aria-label':T('Carpeta de partidas'),onchange:e=>hacer('lugar',{id:e.target.value})},...E.pc.lugares.map(l=>h('option',{value:l.id,selected:l.id===E.pc.lugar},`${l.raiz} (${l.n})`)));r.replaceChildren(q,abrir)}
+    else r.replaceChildren(h('div',{title:E.pc.ruta||false},E.pc.lugares[0]?E.pc.lugares[0].raiz:T('Sin carpeta')),abrir);
+    if(E.pc.fase==='sin_carpeta') hijos.push(vacio(T('No encuentro las partidas de Vodka en este PC.'),h('button',{class:'bt',onclick:()=>hacer('carpeta')},T('Elegir carpeta…'))));
+    if(E.pc.fase==='sin_claves') hijos.push(vacio(T('Falta el archivo de claves para leer las partidas.'),h('button',{class:'bt',onclick:()=>hacer('claves')},T('Cargar claves…'))));
+    if(E.pc.fase==='leyendo') hijos.push(vacio(T('Leyendo tus partidas…')));
     if(extra) hijos.push(tarjeta(extra,lado,false));
   }else{
     const p=E.ps5, r=$('#ps5-ruta');
-    if(p.usuarios.length>1) r.replaceChildren(h('select',{'aria-label':'Usuario de la PS5',onchange:e=>hacer('usuario',{uid:e.target.value})},...p.usuarios.map((u,i)=>h('option',{value:u,selected:u===p.usuario},`Usuario ${i+1}${u===p.activo?' · en uso en la consola':''}`))));
-    else r.replaceChildren(h('div',{},p.usuario?'Usuario de la consola':''));
-    const t={buscando:'Buscando tu PS5…',elegir:'Elige tu PS5 arriba.',apagada:'Enciende la PS5. Sigo solo en cuanto aparezca.',reposo:'La PS5 está en reposo. Enciéndela.',sin_jailbreak:'Haz el jailbreak. En cuanto lo detecte, cargo el módulo y leo tus partidas.',sin_modulo:'Falta cargar el módulo.',inyectando:'Cargando el módulo…',leyendo:'Leyendo tus partidas…',jugando:'GTA VI está abierto en la PS5. Ciérralo y leo tus partidas.',error:p.error}[p.fase];
-    if(t&&(p.fase!=='jugando'||!ps.length)) hijos.push(vacio(t)); else if(!ps.length) hijos.push(vacio(E.ajustes.claves?'No hay partidas de GTA VI. Guarda una vez en el juego.':'Falta el archivo de claves.'));
+    if(p.usuarios.length>1) r.replaceChildren(h('select',{'aria-label':T('Usuario de la PS5'),onchange:e=>hacer('usuario',{uid:e.target.value})},...p.usuarios.map((u,i)=>h('option',{value:u,selected:u===p.usuario},T(u===p.activo?'Usuario {0} · en uso en la consola':'Usuario {0}',i+1)))));
+    else r.replaceChildren(h('div',{},p.usuario?T('Usuario de la consola'):''));
+    const t={buscando:T('Buscando tu PS5…'),elegir:T('Elige tu PS5 arriba.'),apagada:T('Enciende la PS5. Sigo solo en cuanto aparezca.'),reposo:T('La PS5 está en reposo. Enciéndela.'),sin_jailbreak:T('Haz el jailbreak. En cuanto lo detecte, cargo el módulo y leo tus partidas.'),sin_modulo:T('Falta cargar el módulo.'),inyectando:T('Cargando el módulo…'),leyendo:T('Leyendo tus partidas…'),jugando:T('GTA VI está abierto en la PS5. Ciérralo y leo tus partidas.'),error:p.error}[p.fase];
+    if(t&&(p.fase!=='jugando'||!ps.length)) hijos.push(vacio(t)); else if(!ps.length) hijos.push(vacio(E.ajustes.claves?T('No hay partidas de GTA VI. Guarda una vez en el juego.'):T('Falta el archivo de claves.')));
     if(t&&p.fase!=='jugando'){caja.replaceChildren(...hijos);return}
   }
   const orden=[...ps].sort((a,b)=>b.hora-a.hora);
@@ -260,23 +269,23 @@ function elegir(){
 const de=(l,id)=>l==='pc'&&id==='archivo'?extra:E.partidas[l].find(p=>p.slot===id)||(l==='pc'?E.pc.libres.find(x=>x.slot===id):null);
 function centro(){
   const s=E.sugerencia, a=de('pc',sel.pc), b=de('ps5',sel.ps5), listo=E.ps5.fase==='lista'&&E.pc.fase==='lista'&&!E.pc.juego;
-  $('#consejo').textContent=s.texto|| (E.ps5.fase==='lista'?'Elige una partida en cada lado':'');
-  const B=(el,t,o,d,si,ok)=>{el.replaceChildren(t,h('small',{},ok&&d?'encima de '+(d.ranura||'').toLowerCase():''));el.disabled=!ok;el.classList.toggle('si',si&&ok)};
-  B($('#ir-ps5'),'Pasar a la PS5 →',a,b,s.sentido==='pc_ps5'||sel.pc==='archivo',listo&&a&&a.titulo&&b&&!b.protegida);
+  $('#consejo').textContent=s.texto|| (E.ps5.fase==='lista'?T('Elige una partida en cada lado'):'');
+  const B=(el,t,o,d,si,ok)=>{el.replaceChildren(t,h('small',{},!ok||!d?'':d.titulo?T('encima de {0}',d.ranura.toLowerCase()):T('en una ranura vacía')));el.disabled=!ok;el.classList.toggle('si',si&&ok)};
+  B($('#ir-ps5'),T('Pasar a la PS5 →'),a,b,s.sentido==='pc_ps5'||sel.pc==='archivo',listo&&a&&a.titulo&&b&&!b.protegida);
   const destinoPC=sel.pc==='archivo'?null:a;
-  B($('#ir-pc'),'← Traer al PC',b,destinoPC,s.sentido==='ps5_pc',listo&&b&&destinoPC&&!destinoPC.protegida);
+  B($('#ir-pc'),T('← Traer al PC'),b,destinoPC,s.sentido==='ps5_pc',listo&&b&&destinoPC&&!destinoPC.protegida);
   if(!autoTocado){const dl=s.sentido==='ps5_pc'?'pc':'ps5', au=E.partidas[dl].find(p=>p.auto); $('#auto').checked=!(au&&au.ajena)}
 }
 async function proponer(origen,destino,auto){
-  if(ocupado) return; ocupado=true; avisar('Leyendo las dos partidas…');
+  if(ocupado) return; ocupado=true; avisar(T('Leyendo las dos partidas…'));
   try{
     const r=await pedir('plan',{origen,destino,auto}); $('#aviso').hidden=true;
     if(r.igual){avisar(r.texto);return}
-    alAceptar=()=>hacer('ejecutar',{id:r.id}); const donde=r.lado==='pc'?'el PC':'la PS5';
-    $('#t-plan').textContent=origen.lado==='copia'?`Restaurar en ${donde}`:`Pasar a ${donde}`;
-    const R=p=>h('div',{class:'rengl'},h('div',{},h('b',{},p.nueva?'Ranura vacía':p.titulo),h('div',{class:'chico suave num'},[p.lado==='archivo'?'Archivo':p.ranura,p.fecha].filter(Boolean).join(' · '))),h('span',{class:'pc num'},p.nueva?'':p.porcentaje.toFixed(1)+' %'));
-    $('#plan').replaceChildren(h('h3',{},'Se copia'),R(r.origen),h('h3',{},r.destinos.every(d=>d.nueva)?'Se escribe en':`Se reemplaza en ${donde}`),...r.destinos.map(R),...r.ojo.map(t=>h('div',{class:'ojo'},t)),h('p',{class:'chico suave',style:'margin-top:14px'},'Antes guardo una copia de lo que haya.'));
-    $('#si').textContent=origen.lado==='copia'?'Restaurar':r.lado==='pc'?'Traer al PC':'Pasar a la PS5'; $('#d-plan').showModal(); (r.ojo.length?$('#no'):$('#si')).focus();
+    alAceptar=()=>hacer('ejecutar',{id:r.id}); const pc=r.lado==='pc';
+    $('#t-plan').textContent=T(origen.lado==='copia'?(pc?T('Restaurar en el PC'):T('Restaurar en la PS5')):pc?T('Traer al PC'):T('Pasar a la PS5'));
+    const R=p=>h('div',{class:'rengl'},h('div',{},h('b',{},p.nueva?T('Ranura vacía'):p.titulo),h('div',{class:'chico suave num'},[p.lado==='archivo'?T('Archivo'):p.ranura,p.fecha].filter(Boolean).join(' · '))),h('span',{class:'pc num'},p.nueva?'':p.porcentaje.toFixed(1)+' %'));
+    $('#plan').replaceChildren(h('h3',{},T('Se copia')),R(r.origen),h('h3',{},T(r.destinos.every(d=>d.nueva)?T('Se escribe en'):pc?T('Se reemplaza en el PC'):T('Se reemplaza en la PS5'))),...r.destinos.map(R),...r.ojo.map(t=>h('div',{class:'ojo'},t)),h('p',{class:'chico suave',style:'margin-top:14px'},T('Antes guardo una copia de lo que haya.')));
+    $('#si').textContent=T(origen.lado==='copia'?'Restaurar':pc?'Traer al PC':T('Pasar a la PS5')); $('#d-plan').showModal(); (r.ojo.length?$('#no'):$('#si')).focus();
   }catch(e){avisar(e.message)}finally{ocupado=false}
 }
 const ref=l=>l==='pc'&&sel.pc==='archivo'?{lado:'archivo',slot:extra.slot}:{lado:l,slot:sel[l]};
@@ -293,7 +302,7 @@ function tarea(){
   if(tareaVista===null&&!t.activa){tareaVista=t.n;return}
   if(tareaVista===t.n&&!d.open) return;
   if(!d.open) d.showModal(); tareaVista=t.activa?null:t.n;
-  $('#t-tarea').textContent=t.activa?t.titulo:t.ok?'Hecho':'No se ha podido';
+  $('#t-tarea').textContent=t.activa?t.titulo:t.ok?T('Hecho'):T('No se ha podido');
   const u=$('#pasos'); u.className=t.activa?'va':''; u.hidden=!t.activa&&!t.ok;
   if(u.childElementCount!==t.pasos.length) u.replaceChildren(...t.pasos.map(x=>h('li',{},x)));
   $('#fin').textContent=t.texto; $('#fin').className=t.ok===false?'mal':''; $('#listo').disabled=t.activa;
@@ -306,27 +315,28 @@ $('#d-tarea').oncancel=e=>{if(E.tarea.activa)e.preventDefault()};
 function falta(){
   const hay=E.faltan.length>0; $('#falta').hidden=!hay; $('.lados').hidden=hay; if(!hay) return;
   $('#tengo').hidden=!E.faltan.some(x=>x.id==='claves');
-  $('#falta-lista').replaceChildren(...E.faltan.map(x=>h('div',{class:'rengl'},h('div',{},h('b',{},x.nombre),h('div',{class:'chico suave'},x.para),h('div',{class:'chico suave'},'De '+x.de)),h('span',{class:'suave num'},x.kb+' KB'))));
+  $('#falta-lista').replaceChildren(...E.faltan.map(x=>h('div',{class:'rengl'},h('div',{},h('b',{},x.nombre),h('div',{class:'chico suave'},x.para),h('div',{class:'chico suave'},T('De {0}',x.de))),h('span',{class:'suave num'},x.kb+' KB'))));
 }
 
 /* ---------- otras secciones ---------- */
 async function copias(){
   const r=await hacer('copias'); if(!r) return;
-  $('#copias').replaceChildren(...(r.copias.length?r.copias.map(c=>h('div',{class:'rengl'},h('div',{},h('b',{},c.titulo),h('div',{class:'chico suave num'},`${c.lado==='pc'?'PC':'PS5'} · ${c.ranura} · jugada el ${c.fecha} · copia del ${c.hecha}`)),h('span',{class:'pc num'},c.porcentaje.toFixed(1)+' %'),h('button',{class:'bt',onclick:()=>proponer({lado:'copia',slot:c.id},{lado:c.lado,slot:c.slot},false)},'Restaurar'))):[h('p',{class:'suave',style:'margin-top:14px'},'Todavía no hay copias.')]));
+  $('#copias').replaceChildren(...(r.copias.length?r.copias.map(c=>h('div',{class:'rengl'},h('div',{},h('b',{},c.titulo),h('div',{class:'chico suave num'},T('{0} · {1} · jugada el {2} · copia del {3}',c.lado==='pc'?'PC':'PS5',c.ranura,c.fecha,c.hecha))),h('span',{class:'pc num'},c.porcentaje.toFixed(1)+' %'),h('button',{class:'bt',onclick:()=>proponer({lado:'copia',slot:c.id},{lado:c.lado,slot:c.slot},false)},T('Restaurar')))):[h('p',{class:'suave',style:'margin-top:14px'},T('Todavía no hay copias.'))]));
 }
 let elfNuevo=null;
 async function elfs(){
   const r=await hacer('elfs'); if(!r) return;
   const todos=[...(elfNuevo?[elfNuevo]:[]),...r.elfs.filter(x=>!elfNuevo||x.id!==elfNuevo.id)];
-  $('#elfs').replaceChildren(...(todos.length?todos.map(x=>h('div',{class:'rengl'},h('div',{},h('b',{style:'overflow-wrap:anywhere'},x.nombre),h('div',{class:'chico suave num'},`${x.mb} MB · ${x.fecha} · ${x.carpeta}`)),h('button',{class:'bt',disabled:!E.ps5.jailbreak,onclick:()=>preguntar(`Enviar a ${E.ps5.nombre||'la PS5'}`,`${x.nombre} se ejecutará en la consola con control total. Guarda lo que tengas abierto en ella.`,'Enviar',()=>hacer('enviar_elf',{id:x.id}))},'Enviar'))):[h('p',{class:'suave',style:'margin-top:14px'},'No hay ningún .elf en Descargas.')]));
+  $('#elfs').replaceChildren(...(todos.length?todos.map(x=>h('div',{class:'rengl'},h('div',{},h('b',{style:'overflow-wrap:anywhere'},x.nombre),h('div',{class:'chico suave num'},`${x.mb} MB · ${x.fecha} · ${x.carpeta}`)),h('button',{class:'bt',disabled:!E.ps5.jailbreak,onclick:()=>preguntar(T('Enviar a {0}',E.ps5.nombre||'PS5'),T('{0} se ejecutará en la consola con control total. Guarda lo que tengas abierto en ella.',x.nombre),T('Enviar'),()=>hacer('enviar_elf',{id:x.id}))},T('Enviar')))):[h('p',{class:'suave',style:'margin-top:14px'},T('No hay ningún .elf en Descargas.'))]));
 }
 function ajustes(){
-  $('#aj-ps5').textContent=E.ps5.ip?`${E.ps5.nombre||'PS5'} en ${E.ps5.ip}. Si cambia de dirección, la vuelvo a encontrar.`:'Todavía no has elegido ninguna.';
-  $('#aj-pc').textContent=E.pc.ruta||'No he encontrado ninguna carpeta de Vodka.';
-  $('#aj-claves').textContent=E.ajustes.claves?'Ya están puestas: no tienes que hacer nada. GTA VI cifra sus partidas y sin esto no se pueden leer.':'Faltan. Descárgalas desde Partidas, o carga aquí el keys.json de Save Garage.';
-  $('#bt-claves').textContent=E.ajustes.claves?'Usar otro archivo…':'Cargar archivo…';
-  $('#auto-mod').checked=E.ajustes.auto_modulo; $('#version').textContent=$('#pie-version').textContent=E.version;
+  $('#aj-ps5').textContent=E.ps5.ip?T('{0} en {1}. Si cambia de dirección, la vuelvo a encontrar.',E.ps5.nombre||'PS5',E.ps5.ip):T('Todavía no has elegido ninguna.');
+  $('#aj-pc').textContent=E.pc.ruta||T('No he encontrado ninguna carpeta de Vodka.');
+  $('#aj-claves').textContent=E.ajustes.claves?T('Ya están puestas: no tienes que hacer nada. GTA VI cifra sus partidas y sin esto no se pueden leer.'):T('Faltan. Descárgalas desde Partidas, o carga aquí el keys.json de Save Garage.');
+  $('#bt-claves').textContent=E.ajustes.claves?T('Usar otro archivo…'):T('Cargar archivo…');
+  $('#auto-mod').checked=E.ajustes.auto_modulo; $('#idioma').value=E.ajustes.idioma; $('#version').textContent=$('#pie-version').textContent=E.version;
 }
+$('#idioma').onchange=async e=>{await hacer('ajustes',{idioma:e.target.value});location.reload()};
 $('#auto-mod').onchange=e=>hacer('ajustes',{auto_modulo:e.target.checked});
 $('#f-ip').onsubmit=e=>{e.preventDefault();hacer('consola',{ip:$('#ip').value}).then(()=>ir('pasar'))};
 function ir(q){document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===q?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('section').forEach(s=>s.classList.toggle('ver',s.id==='s-'+q));if(q==='copias')copias();if(q==='elf')elfs()}
@@ -337,7 +347,7 @@ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>A[b.dataset.a]())
 document.querySelectorAll('[data-en]').forEach(b=>b.onclick=()=>hacer('enlace',{a:b.dataset.en}));
 
 function pintar(){falta();elegir();via();lista('pc');lista('ps5');centro();ajustes();tarea()}
-mirar();
+idioma().finally(()=>{mirar();setInterval(mirar,1200)});
 </script>
 </body>
 </html>
