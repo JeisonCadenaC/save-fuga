@@ -1,0 +1,25 @@
+SAVE FUGA
+Pasa tus partidas de GTA VI entre Vodka (PC) y una PS5 con jailbreak.
+Hecho por JeisonCadenaC - https://github.com/JeisonCadenaC/save-fuga
+
+CÓMO SE USA
+1. Descomprime la carpeta entera y abre "Save Fuga.exe". No hay que instalar nada.
+2. La primera vez, pulsa "Descargar": baja las claves de guardado y el módulo de la PS5 de sus proyectos originales y comprueba que no estén cambiados.
+3. Haz el jailbreak en la PS5 y elige tu consola cuando aparezca.
+4. Cierra GTA VI en los dos lados, revisa lo que propone y acepta.
+
+TEN EN CUENTA
+- El candado protege una ranura: no se podrá reemplazar.
+- Antes de reemplazar algo se guarda en Copias, y desde ahí se restaura. De la PS5 se conservan las 30 últimas.
+- En la PS5 solo se puede escribir en ranuras que ya existan. En el PC también en vacías.
+- Tus ajustes y copias están en la carpeta "datos". No la borres ni la compartas.
+- Si Windows pregunta por el cortafuegos, permite las redes privadas.
+
+AVISO
+No tiene relación con Rockstar Games, Take-Two, Sony ni Microsoft. No incluye el juego ni ningún jailbreak.
+Úsalo con tus propias partidas del modo historia, bajo tu responsabilidad y sin garantía.
+
+CRÉDITOS Y LICENCIA
+Based on Save Garage by NotHGM (https://github.com/NotHGM/save-garage)
+Es una versión modificada, no la oficial, y NotHGM no la hace, revisa ni mantiene. La lista completa está en CREDITOS.md.
+GPL v3 con los términos adicionales de NOTICE. Python y sus librerías llevan su licencia en "python".

@@ -1,0 +1,10 @@
+# Lo personal nunca se sube: ajustes, claves, copias de partidas y registro
+datos/
+claves.json
+*.elf
+
+# Generado
+python/
+dist/
+*.exe
+__pycache__/

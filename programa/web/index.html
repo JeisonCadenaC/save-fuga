@@ -1,0 +1,340 @@
+<!doctype html>
+<!-- Save Fuga - Copyright (C) 2026 JeisonCadenaC. GPL v3 con los términos adicionales de NOTICE. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Save Fuga</title>
+<link rel="icon" href="/icono.ico">
+<style>
+:root{
+  --noche:#16181b; --panel:#1f2226; --panel2:#2a2e33; --borde:#41474f; --tinta:#ece6d9; --suave:#b8b1a3; --tenue:#8b867b;
+  --brasa:#ff5c26; --hielo:#8ecbe0; --bien:#7fcf8e; --ojo:#f5c04a; --mal:#ff8f80;
+  --letra:"Segoe UI Variable Text","Segoe UI",sans-serif; --rotulo:Bahnschrift,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--noche);color:var(--tinta);font:15px/1.45 var(--letra);display:flex;flex-direction:column;overflow:hidden;user-select:none}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:disabled{cursor:default;opacity:.45}
+:focus-visible{outline:2px solid var(--hielo);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.suave{color:var(--suave)} .chico{font-size:13px}
+
+header{display:flex;align-items:center;gap:28px;padding:16px 26px 12px}
+h1{display:flex;align-items:center;gap:13px}
+.runa{height:38px;color:var(--brasa)} .letras{height:23px}
+nav{display:flex;gap:4px;margin-left:auto}
+nav button{padding:7px 14px;border-radius:2px;color:var(--suave)}
+nav button:hover{color:var(--tinta)}
+nav button[aria-current=page]{background:var(--panel2);color:var(--tinta)}
+
+/* La línea de conexión: lo que el programa va resolviendo solo. */
+#via{display:flex;align-items:center;gap:10px;margin:0 26px;padding:11px 16px;background:var(--panel);border-radius:3px;min-height:50px}
+.paso{display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--tenue)}
+.paso.ok{color:var(--tinta)} .paso.va{color:var(--hielo)} .paso.mal{color:var(--ojo)}
+.paso i{width:9px;height:9px;border-radius:50%;background:var(--borde);flex:none}
+.paso.ok i{background:var(--bien)} .paso.mal i{background:var(--ojo)} .paso.va i{background:var(--hielo);animation:late 1.1s ease-in-out infinite}
+@keyframes late{50%{opacity:.25}}
+.tramo{flex:1;height:1px;background:var(--borde);min-width:10px}
+.mini{padding:4px 10px;border-radius:2px;background:var(--panel2);color:var(--tinta);font-size:13px}
+.mini:hover:not(:disabled){background:var(--borde)}
+
+main{flex:1;min-height:0;padding:16px 26px 22px;display:flex;flex-direction:column}
+section{flex:1;min-height:0;display:none;flex-direction:column}
+section.ver{display:flex}
+
+.lados{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 196px minmax(0,1fr);gap:18px}
+.lado{display:flex;flex-direction:column;min-height:0;background:var(--panel);border-radius:3px;padding:16px 14px 12px}
+.lado h2{font:600 17px/1.2 var(--rotulo);display:flex;align-items:center;gap:10px;padding:0 4px}
+.lado h2 span{margin-left:auto;display:flex;gap:6px}
+.ruta{display:flex;gap:8px;align-items:center;padding:6px 4px 10px;min-height:38px}
+.ruta select,.ruta div{flex:1;min-width:0}
+.ruta div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+select{background:var(--panel2);border:1px solid var(--borde);border-radius:2px;padding:4px 8px;font-size:13px}
+.lista{flex:1;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:4px;scrollbar-color:var(--borde) transparent;scrollbar-width:thin}
+.p{position:relative;display:grid;grid-template-columns:1fr auto;gap:1px 10px;text-align:left;padding:10px 12px;border-radius:3px;background:var(--panel2);border:1.5px solid transparent;width:100%}
+.p:hover{border-color:var(--borde)}
+.p[aria-checked=true]{border-color:var(--color);background:color-mix(in srgb,var(--color) 13%,var(--panel2))}
+.p b{font-weight:600;overflow-wrap:anywhere}
+.p .pc{font:600 19px/1.2 var(--rotulo)}
+.p .et{grid-column:1/-1;color:var(--suave);font-size:13px;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
+.p.prot{opacity:.62}
+.pill{padding:1px 7px;border-radius:2px;font-size:12px;background:var(--borde);color:var(--tinta)}
+.pill.n{background:var(--bien);color:#10240f;font-weight:600} .pill.o{background:var(--ojo);color:#3a2700}
+.fila{display:flex;gap:6px;align-items:stretch}
+.fila .cand{flex:none;width:34px;border-radius:3px;background:var(--panel2);color:var(--tenue);display:grid;place-items:center}
+.fila .cand:hover{color:var(--tinta)} .fila .cand[aria-pressed=true]{color:var(--ojo)}
+.cand svg{width:15px;height:15px}
+.vacio{padding:26px 14px;color:var(--suave);text-align:center;margin:auto 0}
+.vacio p{margin-bottom:12px}
+#pc{--color:var(--brasa)} #ps5{--color:var(--hielo)}
+
+.centro{display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center}
+.centro p{min-height:44px;color:var(--suave);display:grid;place-items:end center}
+.gr{padding:15px 8px;border-radius:3px;font:600 17px/1.2 var(--rotulo);background:var(--panel2);border:1.5px solid var(--borde)}
+.gr small{display:block;font:13px/1.3 var(--letra);opacity:.85;margin-top:3px}
+.gr:hover:not(:disabled){border-color:var(--suave)}
+.gr.a.si{background:var(--brasa);border-color:var(--brasa);color:#1c0a04}
+.gr.b.si{background:var(--hielo);border-color:var(--hielo);color:#0a1d24}
+label.op{display:flex;gap:9px;text-align:left;font-size:13px;color:var(--suave);line-height:1.35;align-items:flex-start}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--hielo);flex:none;margin-top:1px}
+
+.caja{background:var(--panel);border-radius:3px;padding:18px 20px;margin-bottom:14px}
+.caja h2{font:600 17px/1.2 var(--rotulo);margin-bottom:5px}
+.caja>p{color:var(--suave);max-width:70ch;margin-bottom:12px}
+.rengl{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:3px;background:var(--panel2);margin-top:7px}
+.rengl div{flex:1;min-width:0} .rengl .pc{font:600 17px/1 var(--rotulo)}
+.desliza{overflow:auto;scrollbar-color:var(--borde) transparent;scrollbar-width:thin}
+.bt{padding:8px 16px;border-radius:3px;background:var(--panel2);border:1px solid var(--borde)}
+.rengl .bt{background:var(--borde)}
+.bt:hover:not(:disabled){border-color:var(--suave)}
+.bt.fuerte{background:var(--tinta);color:var(--noche);border-color:var(--tinta);font-weight:600}
+input[type=text]{background:var(--panel2);border:1px solid var(--borde);border-radius:2px;padding:7px 10px;width:190px;user-select:text}
+
+dialog{margin:auto;border:0;border-radius:3px;background:var(--panel);color:var(--tinta);padding:24px 26px;width:min(560px,92vw);max-height:88vh;overflow:auto}
+dialog::backdrop{background:rgb(8 9 11/.76)}
+dialog h2{font:600 20px/1.25 var(--rotulo);margin-bottom:14px}
+dialog h3{font:400 13px/1 var(--letra);color:var(--suave);margin:16px 0 0}
+.ojo{margin-top:14px;padding:10px 14px;border-radius:3px;background:color-mix(in srgb,var(--ojo) 16%,transparent);color:var(--ojo)}
+.pie{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+#pasos{list-style:none;padding:0;display:grid;gap:8px;color:var(--suave)}
+#pasos li{display:flex;gap:10px;align-items:baseline}
+#pasos li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--bien);flex:none;translate:0 -1px}
+#pasos.va li:last-child{color:var(--tinta)} #pasos.va li:last-child::before{background:var(--hielo);animation:late 1.1s infinite}
+#fin{white-space:pre-line;margin-top:14px;overflow-wrap:anywhere;user-select:text} #fin.mal{color:var(--mal)}
+#aviso{position:fixed;left:50%;bottom:20px;translate:-50% 0;background:var(--tinta);color:var(--noche);padding:10px 18px;border-radius:3px;max-width:80vw;white-space:pre-line}
+.en{color:var(--hielo);text-decoration:underline;text-underline-offset:2px;padding:0}
+[hidden]{display:none!important}
+@media (max-width:860px){.lados{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr auto}.centro{grid-row:2;grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 aria-label="Save Fuga"><svg class="runa" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M115 22 L141 6 L141 234 L115 250Z"/><path fill="currentColor" d="M128 100.52 L230 34.52 L230 65.48 L128 131.48Z"/><path fill="currentColor" d="M128 164.52 L230 98.52 L230 129.48 L128 195.48Z"/><path fill="currentColor" d="M128 30.21 L26 78.21 L26 105.79 L128 57.79Z"/><path fill="currentColor" d="M26 77.78 L92 113.78 L92 142.22 L26 106.22Z"/><path fill="currentColor" d="M92 113.78 L26 149.78 L26 178.22 L92 142.22Z"/><path fill="currentColor" d="M26 150.21 L128 198.21 L128 225.79 L26 177.79Z"/></svg><svg class="letras" viewBox="0 0 653 128" aria-hidden="true"><g transform="translate(0 4)"><g transform="translate(0 0)"><path fill="currentColor" d="M62 22.93 L29.18 42.76 L77.18 78.76 L14 116.93 L14 97.07 L46.82 77.24 L-1.18 41.24 L62 3.07Z"/></g><g transform="translate(81 0)"><path fill="currentColor" d="M-0.76 120 L16.76 120 L46.76 0 L29.24 0Z"/><path fill="currentColor" d="M59.24 120 L76.76 120 L46.76 0 L29.24 0Z"/><path fill="currentColor" d="M22 86.19 L56 72.19 L56 87.81 L22 101.81Z"/></g><g transform="translate(147 0)"><path fill="currentColor" d="M-0.76 0 L16.76 0 L46.76 120 L29.24 120Z"/><path fill="currentColor" d="M59.24 0 L76.76 0 L46.76 120 L29.24 120Z"/></g><g transform="translate(227 0)"><path fill="currentColor" d="M7.5 5 L24.5 -3 L24.5 115 L7.5 123Z"/><path fill="currentColor" d="M12 17.73 L58 -2.27 L58 16.27 L12 36.27Z"/><path fill="currentColor" d="M12 60.68 L52 42.68 L52 61.32 L12 79.32Z"/><path fill="currentColor" d="M12 103.73 L58 83.73 L58 102.27 L12 122.27Z"/></g><g transform="translate(333 0)"><path fill="currentColor" d="M7.5 5 L24.5 -3 L24.5 115 L7.5 123Z"/><path fill="currentColor" d="M12 36.93 L64 3.93 L64 24.07 L12 57.07Z"/><path fill="currentColor" d="M12 78.93 L64 45.93 L64 66.07 L12 99.07Z"/></g><g transform="translate(401 0)"><path fill="currentColor" d="M24.5 0 L24.5 80.78 L39 97.17 L53.5 80.78 L53.5 0 L70.5 0 L70.5 87.22 L39 122.83 L7.5 87.22 L7.5 0Z"/></g><g transform="translate(487 0)"><path fill="currentColor" d="M55.5 38 L55.5 34.09 L39.11 20.97 L23.5 33.98 L23.5 86.02 L39.11 99.03 L55.5 85.91 L55.5 77.25 L43.54 82.73 L36.46 67.27 L72.5 50.75 L72.5 94.09 L38.89 120.97 L6.5 93.98 L6.5 26.02 L38.89 -0.97 L72.5 25.91 L72.5 38Z"/></g><g transform="translate(569 0)"><path fill="currentColor" d="M-0.76 120 L16.76 120 L46.76 0 L29.24 0Z"/><path fill="currentColor" d="M59.24 120 L76.76 120 L46.76 0 L29.24 0Z"/><path fill="currentColor" d="M22 86.19 L56 72.19 L56 87.81 L22 101.81Z"/></g></g></svg></h1>
+  <nav aria-label="Secciones">
+    <button data-ir="pasar" aria-current="page">Partidas</button><button data-ir="copias">Copias</button><button data-ir="elf">Enviar .elf</button><button data-ir="ajustes">Ajustes</button>
+  </nav>
+</header>
+<div id="via" aria-live="polite"></div>
+<main>
+  <section id="s-pasar" class="ver">
+    <div class="caja" id="falta" hidden><h2>Antes de empezar</h2><p>Falta descargar esto. No es de Save Fuga, así que no va incluido: lo bajo de su sitio original y compruebo que nadie lo haya cambiado. Solo hace falta una vez.</p><div id="falta-lista"></div><div style="display:flex;gap:10px;margin-top:16px"><button class="bt fuerte" data-a="descargar">Descargar</button><button class="bt" data-a="claves" id="tengo">Ya tengo las claves…</button></div></div>
+    <div class="lados">
+      <div class="lado" id="pc">
+        <h2>PC <span><button class="mini" data-a="archivo">Abrir archivo…</button></span></h2>
+        <div class="ruta chico suave" id="pc-ruta"></div>
+        <div class="lista" role="radiogroup" aria-label="Partidas del PC" id="pc-lista"></div>
+      </div>
+      <div class="centro">
+        <p id="consejo"></p>
+        <button class="gr a" id="ir-ps5"></button>
+        <button class="gr b" id="ir-pc"></button>
+        <label class="op"><input type="checkbox" id="auto" checked><span>Ponerla también en el autoguardado, que es lo que abre «Continuar»</span></label>
+      </div>
+      <div class="lado" id="ps5">
+        <h2>PS5 <span><button class="mini" data-a="actualizar">Actualizar</button></span></h2>
+        <div class="ruta chico suave" id="ps5-ruta"></div>
+        <div class="lista" role="radiogroup" aria-label="Partidas de la PS5" id="ps5-lista"></div>
+      </div>
+    </div>
+  </section>
+  <section id="s-copias"><div class="caja desliza" style="flex:1;margin:0"><h2>Copias</h2><p>Antes de reemplazar una partida se guarda aquí la anterior. Restaurar la devuelve a su ranura, y también guarda copia de lo que haya en ese momento.</p><button class="bt" data-a="abrir-copias">Abrir la carpeta</button><div id="copias"></div></div></section>
+  <section id="s-elf"><div class="caja desliza" style="flex:1;margin:0"><h2>Enviar un .elf a la PS5</h2><p>Para actualizar tu autoloader o cargar otra herramienta. Un .elf tiene control total de la consola: envía solo los que conozcas.</p><button class="bt" data-a="elegir-elf">Elegir archivo…</button><div id="elfs"></div></div></section>
+  <section id="s-ajustes"><div class="desliza">
+    <div class="caja"><h2>PS5</h2><p id="aj-ps5"></p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="bt" data-a="olvidar">Usar otra consola</button><button class="bt" data-a="buscar">Buscar en toda la red</button><form id="f-ip" style="display:flex;gap:8px"><input type="text" id="ip" placeholder="192.168.1.50" aria-label="IP de la PS5"><button class="bt">Conectar por IP</button></form></div></div>
+    <div class="caja"><h2>Módulo de partidas</h2><p>La PS5 necesita un módulo que lee y escribe las partidas. Hay que cargarlo una vez por cada jailbreak.</p><label class="op"><input type="checkbox" id="auto-mod"><span>Cargarlo solo en cuanto detecte el jailbreak</span></label><button class="bt" data-a="modulo" style="margin-top:12px">Cargarlo ahora</button></div>
+    <div class="caja"><h2>Partidas del PC</h2><p id="aj-pc"></p><button class="bt" data-a="carpeta">Elegir carpeta…</button> <button class="bt" data-a="abrir-partida">Abrir la carpeta</button></div>
+    <div class="caja"><h2>Claves de guardado</h2><p id="aj-claves"></p><button class="bt" data-a="claves" id="bt-claves"></button></div>
+    <div class="caja"><h2>Créditos</h2><p><b>Save Fuga <span id="version"></span></b>, hecho por <button class="en" data-en="autor">JeisonCadenaC</button>. Código abierto con licencia GPL v3, sin garantía: <button class="en" data-en="proyecto">github.com/JeisonCadenaC/save-fuga</button></p>
+      <p>Based on Save Garage by NotHGM (<button class="en" data-en="savegarage">https://github.com/NotHGM/save-garage</button>)<br>Save Fuga es una versión modificada, no la oficial. NotHGM no la hace, revisa ni mantiene.</p>
+      <p>El módulo de la PS5 y la conexión con la consola son de <button class="en" data-en="modulo">chewlord76</button>. Las claves se descargan del proyecto de <button class="en" data-en="claves">alfizari</button>.</p></div>
+    <div class="caja"><h2>Aviso</h2><p>Save Fuga no tiene relación con Rockstar Games, Take-Two, Sony ni Microsoft. No incluye el juego, ni partes de él, ni ningún jailbreak. Úsalo con tus propias partidas del modo historia. Lo usas bajo tu responsabilidad: guarda copias de lo que no quieras perder.</p></div>
+  </div></section>
+</main>
+
+<dialog id="d-plan" aria-labelledby="t-plan"><h2 id="t-plan"></h2><div id="plan"></div><div class="pie"><button class="bt" id="no">Cancelar</button><button class="bt fuerte" id="si"></button></div></dialog>
+<dialog id="d-tarea" aria-labelledby="t-tarea"><h2 id="t-tarea"></h2><ul id="pasos" aria-live="polite"></ul><div id="fin"></div><div class="pie"><button class="bt fuerte" id="listo">Listo</button></div></dialog>
+<div id="aviso" role="status" hidden></div>
+
+<script>
+const $=s=>document.querySelector(s), llave=new URLSearchParams(location.search).get('k');
+const h=(t,p={},...hijos)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(p)){if(k==='class')e.className=v;else if(k.startsWith('on'))e[k]=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}e.append(...hijos.filter(x=>x!=null&&x!==false));return e};
+let E=null, sel={pc:null,ps5:null}, tocado={pc:false,ps5:false}, extra=null, autoTocado=false, tareaVista=null, firma={}, alAceptar=null, ocupado=false;
+
+async function pedir(que,datos={}){
+  const r=await fetch('/api/'+que,{method:'POST',headers:{'X-Llave':llave,'Content-Type':'application/json'},body:JSON.stringify(datos)});
+  const d=await r.json().catch(()=>({error:'El programa no ha contestado bien.'}));
+  if(d.error) throw new Error(d.error);
+  return d;
+}
+let reloj; function avisar(t){const a=$('#aviso');a.textContent=t;a.hidden=false;clearTimeout(reloj);reloj=setTimeout(()=>a.hidden=true,Math.max(4000,t.length*70))}
+async function hacer(que,datos){if(ocupado)return;ocupado=true;try{return await pedir(que,datos)}catch(e){avisar(e.message)}finally{ocupado=false;mirar()}}
+
+async function mirar(){
+  try{
+    const r=await fetch('/api/estado',{headers:{'X-Llave':llave}}); if(!r.ok) throw 0;
+    E=await r.json(); pintar();
+  }catch(e){ if(E) avisar('El programa se ha cerrado. Vuelve a abrirlo.') }
+}
+setInterval(mirar,1200);
+addEventListener('pagehide',()=>fetch('/api/adios',{method:'POST',headers:{'X-Llave':llave},keepalive:true}));
+addEventListener('visibilitychange',()=>document.hidden||mirar());
+
+/* ---------- línea de conexión ---------- */
+function via(){
+  const p=E.ps5, f=p.fase, pasos=[], P=(c,t,...x)=>pasos.push(h('span',{class:'paso '+c},h('i'),t,...x));
+  const mini=(t,fn)=>h('button',{class:'mini',onclick:fn},t);
+  if(!p.ip){
+    if(f==='elegir') P('mal','¿Cuál es tu PS5?',...p.consolas.map(c=>mini(`${c.nombre} · ${c.ip}`,()=>hacer('consola',{ip:c.ip}))));
+    else P('va','Buscando tu PS5 en la red…',mini('Buscar a fondo',buscar));
+  }else{
+    const nombre=p.nombre||'PS5', en=['apagada','reposo'].includes(f);
+    P(en?'mal':f==='buscando'?'va':'ok', en?`${nombre} está ${f==='reposo'?'en reposo':'apagada o fuera de la red'}`:nombre, h('span',{class:'suave chico num'},en?'':[p.ip,p.version].filter(Boolean).join(' · ')));
+    if(!en){
+      P(p.jailbreak?'ok':f==='sin_jailbreak'?'mal':'va', f==='sin_jailbreak'?'Haz el jailbreak y sigo solo':'Jailbreak');
+      if(f==='error') P('mal','No se cargó el módulo',mini('Reintentar',()=>hacer('modulo')));
+      else if(f==='sin_modulo') P('mal','Falta el módulo',mini('Cargarlo',()=>hacer('modulo')));
+      else P(p.modulo?'ok':p.jailbreak?'va':'', p.modulo?'Módulo cargado':p.jailbreak?'Cargando el módulo…':'Módulo');
+      if(p.modulo) P(p.juego?'mal':'ok', p.juego?'Cierra GTA VI en la PS5':p.juego===null?'GTA VI: no lo puedo ver':'GTA VI cerrado en la PS5');
+    }
+  }
+  P(E.pc.juego?'mal':'ok', E.pc.juego?'Cierra GTA VI en el PC':'GTA VI cerrado en el PC');
+  const v=$('#via'); v.replaceChildren(...pasos.flatMap((x,i)=>i?[h('span',{class:'tramo'}),x]:[x]));
+}
+async function buscar(){avisar('Buscando en toda la red…');const r=await hacer('buscar');if(r){if(r.ips.length===1)hacer('consola',{ip:r.ips[0]});else avisar('He encontrado varias: '+r.ips.join(', ')+'. Escribe la tuya en Ajustes.')}}
+
+/* ---------- partidas ---------- */
+const candado=si=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 16 16');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.6');s.innerHTML=`<rect x="3" y="7" width="10" height="7" rx="1.6" ${si?'fill="currentColor"':''}/><path d="M5.2 7V4.8a2.8 2.8 0 0 1 5.6 0${si?'V7':''}"/>`;return s};
+function tarjeta(p,lado,nueva){
+  const id=p.lado==='archivo'?'archivo':p.slot;
+  const et=h('span',{class:'et num'},h('span',{},p.lado==='archivo'?`Archivo: ${p.archivo}`:p.ranura),p.libre?null:h('span',{},p.fecha),nueva&&h('span',{class:'pill n'},'La más reciente'),p.ajena&&h('span',{class:'pill o'},'Parece de otra partida'),p.protegida&&h('span',{class:'pill'},'Protegida'));
+  const b=h('button',{class:'p'+(p.protegida?' prot':''),role:'radio','aria-checked':String(sel[lado]===id),title:p.ruta||false,onclick:()=>{sel[lado]=id;tocado[lado]=true;firma={};pintar()}},h('b',{},p.libre?'Ranura vacía':p.titulo),h('span',{class:'pc num'},p.libre?'':p.porcentaje.toFixed(1)+' %'),et);
+  if(p.libre||p.lado==='archivo') return h('div',{class:'fila'},b);
+  return h('div',{class:'fila'},b,h('button',{class:'cand','aria-pressed':String(p.protegida),title:p.protegida?'Quitar la protección':'Proteger: no se podrá reemplazar','aria-label':(p.protegida?'Quitar la protección de ':'Proteger ')+p.ranura,onclick:()=>hacer('proteger',{lado,slot:p.slot,si:!p.protegida})},candado(p.protegida)));
+}
+function vacio(t,...b){return h('div',{class:'vacio'},h('p',{},t),...b)}
+function lista(lado){
+  const ps=E.partidas[lado], s=E.sugerencia, caja=$(`#${lado}-lista`);
+  const f=JSON.stringify([ps,sel[lado],s.sentido,s[lado],lado==='pc'?[E.pc,extra]:[E.ps5.fase,E.ps5.error,E.ps5.usuarios,E.ps5.usuario,E.ajustes.claves]]);
+  if(firma[lado]===f) return; firma[lado]=f;
+  const hijos=[], reciente=(s.sentido==='pc_ps5'&&lado==='pc')||(s.sentido==='ps5_pc'&&lado==='ps5');
+  if(lado==='pc'){
+    const r=$('#pc-ruta'), abrir=h('button',{class:'mini',onclick:()=>hacer('carpeta')},'Cambiar…');
+    if(E.pc.lugares.length>1){const q=h('select',{'aria-label':'Carpeta de partidas',onchange:e=>hacer('lugar',{id:e.target.value})},...E.pc.lugares.map(l=>h('option',{value:l.id,selected:l.id===E.pc.lugar},`${l.raiz} (${l.n})`)));r.replaceChildren(q,abrir)}
+    else r.replaceChildren(h('div',{title:E.pc.ruta||false},E.pc.lugares[0]?E.pc.lugares[0].raiz:'Sin carpeta'),abrir);
+    if(E.pc.fase==='sin_carpeta') hijos.push(vacio('No encuentro las partidas de Vodka en este PC.',h('button',{class:'bt',onclick:()=>hacer('carpeta')},'Elegir carpeta…')));
+    if(E.pc.fase==='sin_claves') hijos.push(vacio('Falta el archivo de claves para leer las partidas.',h('button',{class:'bt',onclick:()=>hacer('claves')},'Cargar claves…')));
+    if(E.pc.fase==='leyendo') hijos.push(vacio('Leyendo tus partidas…'));
+    if(extra) hijos.push(tarjeta(extra,lado,false));
+  }else{
+    const p=E.ps5, r=$('#ps5-ruta');
+    if(p.usuarios.length>1) r.replaceChildren(h('select',{'aria-label':'Usuario de la PS5',onchange:e=>hacer('usuario',{uid:e.target.value})},...p.usuarios.map((u,i)=>h('option',{value:u,selected:u===p.usuario},`Usuario ${i+1}${u===p.activo?' · en uso en la consola':''}`))));
+    else r.replaceChildren(h('div',{},p.usuario?'Usuario de la consola':''));
+    const t={buscando:'Buscando tu PS5…',elegir:'Elige tu PS5 arriba.',apagada:'Enciende la PS5. Sigo solo en cuanto aparezca.',reposo:'La PS5 está en reposo. Enciéndela.',sin_jailbreak:'Haz el jailbreak. En cuanto lo detecte, cargo el módulo y leo tus partidas.',sin_modulo:'Falta cargar el módulo.',inyectando:'Cargando el módulo…',leyendo:'Leyendo tus partidas…',jugando:'GTA VI está abierto en la PS5. Ciérralo y leo tus partidas.',error:p.error}[p.fase];
+    if(t&&(p.fase!=='jugando'||!ps.length)) hijos.push(vacio(t)); else if(!ps.length) hijos.push(vacio(E.ajustes.claves?'No hay partidas de GTA VI. Guarda una vez en el juego.':'Falta el archivo de claves.'));
+    if(t&&p.fase!=='jugando'){caja.replaceChildren(...hijos);return}
+  }
+  const orden=[...ps].sort((a,b)=>b.hora-a.hora);
+  hijos.push(...orden.map(p=>tarjeta(p,lado,reciente&&p.slot===s[lado])));
+  if(lado==='pc'&&E.pc.libres.length&&ps.length) hijos.push(tarjeta({...E.pc.libres[0],libre:true},lado,false));
+  const err=E[lado].error; if(err&&E[lado].fase==='lista') hijos.push(h('p',{class:'chico suave',style:'padding:6px'},err));
+  caja.replaceChildren(...hijos);
+}
+function elegir(){
+  const s=E.sugerencia;
+  for(const l of(tocado.ps5&&!tocado.pc?['ps5','pc']:['pc','ps5'])){
+    const o=l==='pc'?'ps5':'pc', hay=id=>E.partidas[l].some(p=>p.slot===id)||(l==='pc'&&((id==='archivo'&&extra)||E.pc.libres.some(x=>x.slot===id)));
+    if(tocado[l]&&hay(sel[l])) continue;
+    tocado[l]=false;
+    // Si eliges tú una partida, el otro lado se pone en la ranura que va con ella.
+    if(tocado[o]&&s.va_con[o][sel[o]]){sel[l]=s.va_con[o][sel[o]];continue}
+    const esOrigen=(s.sentido==='pc_ps5')===(l==='pc');
+    sel[l]=(esOrigen||s.sentido==='igual'?s[l]:s[l+'_destino'])||s[l]||null;
+  }
+}
+const de=(l,id)=>l==='pc'&&id==='archivo'?extra:E.partidas[l].find(p=>p.slot===id)||(l==='pc'?E.pc.libres.find(x=>x.slot===id):null);
+function centro(){
+  const s=E.sugerencia, a=de('pc',sel.pc), b=de('ps5',sel.ps5), listo=E.ps5.fase==='lista'&&E.pc.fase==='lista'&&!E.pc.juego;
+  $('#consejo').textContent=s.texto|| (E.ps5.fase==='lista'?'Elige una partida en cada lado':'');
+  const B=(el,t,o,d,si,ok)=>{el.replaceChildren(t,h('small',{},ok&&d?'encima de '+(d.ranura||'').toLowerCase():''));el.disabled=!ok;el.classList.toggle('si',si&&ok)};
+  B($('#ir-ps5'),'Pasar a la PS5 →',a,b,s.sentido==='pc_ps5'||sel.pc==='archivo',listo&&a&&a.titulo&&b&&!b.protegida);
+  const destinoPC=sel.pc==='archivo'?null:a;
+  B($('#ir-pc'),'← Traer al PC',b,destinoPC,s.sentido==='ps5_pc',listo&&b&&destinoPC&&!destinoPC.protegida);
+  if(!autoTocado){const dl=s.sentido==='ps5_pc'?'pc':'ps5', au=E.partidas[dl].find(p=>p.auto); $('#auto').checked=!(au&&au.ajena)}
+}
+async function proponer(origen,destino,auto){
+  if(ocupado) return; ocupado=true; avisar('Leyendo las dos partidas…');
+  try{
+    const r=await pedir('plan',{origen,destino,auto}); $('#aviso').hidden=true;
+    if(r.igual){avisar(r.texto);return}
+    alAceptar=()=>hacer('ejecutar',{id:r.id}); const donde=r.lado==='pc'?'el PC':'la PS5';
+    $('#t-plan').textContent=origen.lado==='copia'?`Restaurar en ${donde}`:`Pasar a ${donde}`;
+    const R=p=>h('div',{class:'rengl'},h('div',{},h('b',{},p.nueva?'Ranura vacía':p.titulo),h('div',{class:'chico suave num'},[p.lado==='archivo'?'Archivo':p.ranura,p.fecha].filter(Boolean).join(' · '))),h('span',{class:'pc num'},p.nueva?'':p.porcentaje.toFixed(1)+' %'));
+    $('#plan').replaceChildren(h('h3',{},'Se copia'),R(r.origen),h('h3',{},r.destinos.every(d=>d.nueva)?'Se escribe en':`Se reemplaza en ${donde}`),...r.destinos.map(R),...r.ojo.map(t=>h('div',{class:'ojo'},t)),h('p',{class:'chico suave',style:'margin-top:14px'},'Antes guardo una copia de lo que haya.'));
+    $('#si').textContent=origen.lado==='copia'?'Restaurar':r.lado==='pc'?'Traer al PC':'Pasar a la PS5'; $('#d-plan').showModal(); (r.ojo.length?$('#no'):$('#si')).focus();
+  }catch(e){avisar(e.message)}finally{ocupado=false}
+}
+const ref=l=>l==='pc'&&sel.pc==='archivo'?{lado:'archivo',slot:extra.slot}:{lado:l,slot:sel[l]};
+$('#ir-ps5').onclick=()=>proponer(ref('pc'),{lado:'ps5',slot:sel.ps5},$('#auto').checked);
+$('#ir-pc').onclick=()=>proponer(ref('ps5'),{lado:'pc',slot:sel.pc},$('#auto').checked);
+$('#auto').onchange=()=>autoTocado=true;
+$('#no').onclick=()=>$('#d-plan').close();
+$('#si').onclick=()=>{$('#d-plan').close();alAceptar()};
+function preguntar(titulo,texto,boton,fn){alAceptar=fn;$('#t-plan').textContent=titulo;$('#plan').replaceChildren(h('p',{style:'overflow-wrap:anywhere'},texto));$('#si').textContent=boton;$('#d-plan').showModal();$('#no').focus()}
+
+/* ---------- tarea en marcha ---------- */
+function tarea(){
+  const t=E.tarea, d=$('#d-tarea'); if(!t.n) return;
+  if(tareaVista===null&&!t.activa){tareaVista=t.n;return}
+  if(tareaVista===t.n&&!d.open) return;
+  if(!d.open) d.showModal(); tareaVista=t.activa?null:t.n;
+  $('#t-tarea').textContent=t.activa?t.titulo:t.ok?'Hecho':'No se ha podido';
+  const u=$('#pasos'); u.className=t.activa?'va':''; u.hidden=!t.activa&&!t.ok;
+  if(u.childElementCount!==t.pasos.length) u.replaceChildren(...t.pasos.map(x=>h('li',{},x)));
+  $('#fin').textContent=t.texto; $('#fin').className=t.ok===false?'mal':''; $('#listo').disabled=t.activa;
+  if(!t.activa){autoTocado=false;tocado={pc:false,ps5:false};if(t.ok)extra=null}
+}
+$('#listo').onclick=()=>{$('#d-tarea').close();if($('#s-copias').classList.contains('ver'))copias()};
+$('#d-tarea').oncancel=e=>{if(E.tarea.activa)e.preventDefault()};
+
+/* ---------- lo que falta por descargar ---------- */
+function falta(){
+  const hay=E.faltan.length>0; $('#falta').hidden=!hay; $('.lados').hidden=hay; if(!hay) return;
+  $('#tengo').hidden=!E.faltan.some(x=>x.id==='claves');
+  $('#falta-lista').replaceChildren(...E.faltan.map(x=>h('div',{class:'rengl'},h('div',{},h('b',{},x.nombre),h('div',{class:'chico suave'},x.para),h('div',{class:'chico suave'},'De '+x.de)),h('span',{class:'suave num'},x.kb+' KB'))));
+}
+
+/* ---------- otras secciones ---------- */
+async function copias(){
+  const r=await hacer('copias'); if(!r) return;
+  $('#copias').replaceChildren(...(r.copias.length?r.copias.map(c=>h('div',{class:'rengl'},h('div',{},h('b',{},c.titulo),h('div',{class:'chico suave num'},`${c.lado==='pc'?'PC':'PS5'} · ${c.ranura} · jugada el ${c.fecha} · copia del ${c.hecha}`)),h('span',{class:'pc num'},c.porcentaje.toFixed(1)+' %'),h('button',{class:'bt',onclick:()=>proponer({lado:'copia',slot:c.id},{lado:c.lado,slot:c.slot},false)},'Restaurar'))):[h('p',{class:'suave',style:'margin-top:14px'},'Todavía no hay copias.')]));
+}
+let elfNuevo=null;
+async function elfs(){
+  const r=await hacer('elfs'); if(!r) return;
+  const todos=[...(elfNuevo?[elfNuevo]:[]),...r.elfs.filter(x=>!elfNuevo||x.id!==elfNuevo.id)];
+  $('#elfs').replaceChildren(...(todos.length?todos.map(x=>h('div',{class:'rengl'},h('div',{},h('b',{style:'overflow-wrap:anywhere'},x.nombre),h('div',{class:'chico suave num'},`${x.mb} MB · ${x.fecha} · ${x.carpeta}`)),h('button',{class:'bt',disabled:!E.ps5.jailbreak,onclick:()=>preguntar(`Enviar a ${E.ps5.nombre||'la PS5'}`,`${x.nombre} se ejecutará en la consola con control total. Guarda lo que tengas abierto en ella.`,'Enviar',()=>hacer('enviar_elf',{id:x.id}))},'Enviar'))):[h('p',{class:'suave',style:'margin-top:14px'},'No hay ningún .elf en Descargas.')]));
+}
+function ajustes(){
+  $('#aj-ps5').textContent=E.ps5.ip?`${E.ps5.nombre||'PS5'} en ${E.ps5.ip}. Si cambia de dirección, la vuelvo a encontrar.`:'Todavía no has elegido ninguna.';
+  $('#aj-pc').textContent=E.pc.ruta||'No he encontrado ninguna carpeta de Vodka.';
+  $('#aj-claves').textContent=E.ajustes.claves?'Ya están puestas: no tienes que hacer nada. GTA VI cifra sus partidas y sin esto no se pueden leer.':'Faltan. Descárgalas desde Partidas, o carga aquí el keys.json de Save Garage.';
+  $('#bt-claves').textContent=E.ajustes.claves?'Usar otro archivo…':'Cargar archivo…';
+  $('#auto-mod').checked=E.ajustes.auto_modulo; $('#version').textContent=E.version;
+}
+$('#auto-mod').onchange=e=>hacer('ajustes',{auto_modulo:e.target.checked});
+$('#f-ip').onsubmit=e=>{e.preventDefault();hacer('consola',{ip:$('#ip').value}).then(()=>ir('pasar'))};
+function ir(q){document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===q?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));document.querySelectorAll('section').forEach(s=>s.classList.toggle('ver',s.id==='s-'+q));if(q==='copias')copias();if(q==='elf')elfs()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
+const A={descargar:()=>hacer('descargar'),archivo:async()=>{const r=await hacer('archivo');if(r&&r.partida){extra=r.partida;sel.pc='archivo';tocado.pc=true;pintar()}},actualizar:()=>hacer('actualizar'),olvidar:()=>hacer('olvidar').then(()=>ir('pasar')),buscar,modulo:()=>hacer('modulo'),carpeta:()=>hacer('carpeta'),claves:()=>hacer('claves'),'abrir-copias':()=>hacer('abrir',{que:'copias'}),'abrir-partida':()=>hacer('abrir',{que:'partidas'}),'elegir-elf':async()=>{const r=await hacer('elegir_elf');if(r&&r.elf){elfNuevo=r.elf;elfs()}}};
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>A[b.dataset.a]());
+
+document.querySelectorAll('[data-en]').forEach(b=>b.onclick=()=>hacer('enlace',{a:b.dataset.en}));
+
+function pintar(){falta();elegir();via();lista('pc');lista('ps5');centro();ajustes();tarea()}
+mirar();
+</script>
+</body>
+</html>
